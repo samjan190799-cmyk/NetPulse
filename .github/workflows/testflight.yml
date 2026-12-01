@@ -204,6 +204,19 @@ jobs:
             plutil -replace CFBundleIconName -string "AppIcon" "$ARCHIVE_PLIST"
           fi
 
+      - name: "UUID сборки (для сверки с отчётом о вылете)"
+        working-directory: ./ios
+        run: |
+          # Отчёт о вылете называет сборку по UUID основного файла: по нему находится нужный набор символов
+          dwarfdump --uuid build/NetPulse.xcarchive/Products/Applications/NetPulse.app/NetPulse || true
+
+      - name: "Символы сборки (dSYM): для расшифровки отчётов о вылетах"
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsym-${{ github.run_number }}
+          path: ios/build/NetPulse.xcarchive/dSYMs
+          retention-days: 30
+
       - name: "Фреймворки в архиве: снять подпись линкера (ad hoc)"
         working-directory: ./ios
         run: |

@@ -541,6 +541,15 @@ def prepare():
         print("    версия обновлена:", ", ".join(f"{k}={v}" for k, v in attrs.items()))
     safe_step("Версия", step_version)
 
+    # Рекламный идентификатор (IDFA): приложение показывает рекламу и запрашивает разрешение на отслеживание
+    def step_idfa():
+        if "usesIdfa" not in cfg:
+            return
+        request("PATCH", f"/v1/appStoreVersions/{version_id}", body=payload("appStoreVersions", {"usesIdfa": cfg["usesIdfa"]}, id_=version_id))
+        now = get(f"/v1/appStoreVersions/{version_id}")["data"]["attributes"].get("usesIdfa")
+        print(f"    usesIdfa: задано {cfg['usesIdfa']}, в App Store Connect теперь {now}")
+    safe_step("Рекламный идентификатор (IDFA)", step_idfa)
+
     # 6. Скриншоты
     shots_dir = Path(os.environ.get("SHOTS_DIR", str(ROOT / "screenshots")))
 

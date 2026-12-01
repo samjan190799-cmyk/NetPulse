@@ -20,6 +20,8 @@
 		A100000B2C1234560000000B /* JitterAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000B2C1234560000000B /* JitterAnalyzer.swift */; };
 		A100000C2C1234560000000C /* SpeedtestEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000C2C1234560000000C /* SpeedtestEngine.swift */; };
 		A100000D2C1234560000000D /* NetworkDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000D2C1234560000000D /* NetworkDiagnostics.swift */; };
+		A10003122C12345600000312 /* SafeContinuationBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10003122C12345600000312 /* SafeContinuationBox.swift */; };
+		A20003132C12345600000313 /* SafeContinuationBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10003122C12345600000312 /* SafeContinuationBox.swift */; };
 		A100000E2C1234560000000E /* TracerouteEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000E2C1234560000000E /* TracerouteEngine.swift */; };
 		A10000292C12345600000033 /* BandwidthEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000292C12345600000033 /* BandwidthEngine.swift */; };
 		A100000F2C1234560000000F /* NetworkMonitorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000F2C1234560000000F /* NetworkMonitorViewModel.swift */; };
@@ -211,6 +213,7 @@
 		B100000B2C1234560000000B /* JitterAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engines/JitterAnalyzer.swift; sourceTree = "<group>"; };
 		B100000C2C1234560000000C /* SpeedtestEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engines/SpeedtestEngine.swift; sourceTree = "<group>"; };
 		B100000D2C1234560000000D /* NetworkDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engines/NetworkDiagnostics.swift; sourceTree = "<group>"; };
+		B10003122C12345600000312 /* SafeContinuationBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engines/SafeContinuationBox.swift; sourceTree = "<group>"; };
 		B100000E2C1234560000000E /* TracerouteEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engines/TracerouteEngine.swift; sourceTree = "<group>"; };
 		B10000292C12345600000033 /* BandwidthEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engines/BandwidthEngine.swift; sourceTree = "<group>"; };
 		B100000F2C1234560000000F /* NetworkMonitorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewModels/NetworkMonitorViewModel.swift; sourceTree = "<group>"; };
@@ -445,6 +448,7 @@
 				B100000B2C1234560000000B /* JitterAnalyzer.swift */,
 				B100000C2C1234560000000C /* SpeedtestEngine.swift */,
 				B100000D2C1234560000000D /* NetworkDiagnostics.swift */,
+				B10003122C12345600000312 /* SafeContinuationBox.swift */,
 				B100000E2C1234560000000E /* TracerouteEngine.swift */,
 				B10000292C12345600000033 /* BandwidthEngine.swift */,
 				B10000432C12345600000043 /* TrafficClassifier.swift */,
@@ -781,6 +785,7 @@
 				A100000B2C1234560000000B /* JitterAnalyzer.swift in Sources */,
 				A100000C2C1234560000000C /* SpeedtestEngine.swift in Sources */,
 				A100000D2C1234560000000D /* NetworkDiagnostics.swift in Sources */,
+				A10003122C12345600000312 /* SafeContinuationBox.swift in Sources */,
 				A100000E2C1234560000000E /* TracerouteEngine.swift in Sources */,
 				A10000292C12345600000033 /* BandwidthEngine.swift in Sources */,
 				A100000F2C1234560000000F /* NetworkMonitorViewModel.swift in Sources */,
@@ -897,6 +902,7 @@
 				A20000F62C123456000000F6 /* SpeedtestEngine.swift in Sources */,
 				A20000F72C123456000000F7 /* SpeedtestResult.swift in Sources */,
 				A20003112C12345600000311 /* ECGShape.swift in Sources */,
+				A20003132C12345600000313 /* SafeContinuationBox.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

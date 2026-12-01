@@ -4,5 +4,5 @@ Version 1.1
 • "Check connection" button in Control Center (iOS 18) and on the Action Button.
 • Morning summary: a short notification about how your internet worked yesterday. Turn it on in Settings.
 • The free version now shows ads from the Yandex Advertising Network. PRO turns them off.
-• The name under the icon is now "KAP".
+• The app is now called KAP.
 • Fixes and speed improvements.

@@ -457,6 +457,18 @@ def prepare():
         }, {"name", "subtitle", "privacyPolicyUrl"})
     safe_step("Информация о приложении", step_info)
 
+    # Название для остальных языков карточки (nameByLocale в config.json)
+    def step_other_names():
+        names = cfg.get("nameByLocale") or {}
+        for loc in get_all(f"/v1/appInfos/{info_id}/appInfoLocalizations")[0]:
+            tag = loc["attributes"].get("locale")
+            if tag == locale or tag not in names:
+                continue
+            request("PATCH", f"/v1/appInfoLocalizations/{loc['id']}",
+                    body=payload("appInfoLocalizations", {"name": names[tag]}, id_=loc["id"]))
+            print(f"    [{tag}] название: {names[tag]}")
+    safe_step("Название (другие языки)", step_other_names)
+
     loc_id_holder = {}
 
     def step_version_text():
@@ -486,6 +498,29 @@ def prepare():
                     body=payload("appStoreVersionLocalizations", {"whatsNew": text}, id_=loc["id"]))
             print(f"    [{tag}] «Что нового» обновлено ({len(text)} симв.)")
     safe_step("Что нового (другие языки)", step_other_whats_new)
+
+    # Старое название в описании других языков заменяется новым (renameInOtherLocales в config.json)
+    def step_rename_other_locales():
+        rename = cfg.get("renameInOtherLocales") or {}
+        old_name, new_name = rename.get("from"), rename.get("to")
+        if not old_name or not new_name:
+            return
+        for loc in get_all(f"/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations")[0]:
+            tag = loc["attributes"].get("locale")
+            if tag == locale:
+                continue
+            patch = {}
+            for key in ("description", "promotionalText"):
+                value = loc["attributes"].get(key) or ""
+                if old_name in value:
+                    patch[key] = value.replace(old_name, new_name)
+            if patch:
+                request("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}",
+                        body=payload("appStoreVersionLocalizations", patch, id_=loc["id"]))
+                print(f"    [{tag}] «{old_name}» → «{new_name}»: {', '.join(sorted(patch))}")
+            else:
+                print(f"    [{tag}] старого названия в тексте нет")
+    safe_step("Название в описании (другие языки)", step_rename_other_locales)
 
     # 3. Основной язык — русский (если не получится, остаётся прежний, а тексты лежат в обоих языках)
     def step_primary():

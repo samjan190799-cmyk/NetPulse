@@ -676,6 +676,48 @@ def submit():
     print("отправлено на проверку, состояние:", done["data"]["attributes"].get("state"))
 
 
+def diag():
+    """Только чтение: отправки на проверку, их пункты и результаты проверки загрузок сборок (ошибки и предупреждения)."""
+    app = find_app()
+    app_id = app["id"]
+    print("=== Версии")
+    for v in get_all(f"/v1/apps/{app_id}/appStoreVersions", {"filter[platform]": "IOS"})[0]:
+        a = v["attributes"]
+        print(f"  {a.get('versionString')}: {a.get('appStoreState')} / {a.get('appVersionState')}, создана {a.get('createdDate')}")
+
+    print("=== Отправки на проверку")
+    subs = attempt("reviewSubmissions", lambda: get_all(f"/v1/apps/{app_id}/reviewSubmissions", {"limit": 20})[0]) or []
+    for sub in subs:
+        a = sub["attributes"]
+        print(f"  {sub['id']}: {a.get('state')}, отправлена {a.get('submittedDate')}, платформа {a.get('platform')}")
+        items = attempt("items", lambda sid=sub["id"]: get_all(f"/v1/reviewSubmissions/{sid}/items")[0]) or []
+        for item in items:
+            ia = item["attributes"]
+            print(f"      пункт {item['id']}: состояние {ia.get('state')}, решено {ia.get('resolved')}, снято {ia.get('removed')}")
+
+    print("=== Загрузки сборок (проверка Apple: ошибки и предупреждения)")
+    uploads = attempt("buildUploads", lambda: get_all(f"/v1/apps/{app_id}/buildUploads", {"limit": 10})[0]) or []
+    for up in uploads:
+        a = up["attributes"]
+        state = a.get("state") or {}
+        print(f"  {a.get('cfBundleShortVersionString')} ({a.get('cfBundleVersion')}): {state.get('state')}, создана {a.get('createdDate')}")
+        for kind in ("errors", "warnings", "infos"):
+            for item in state.get(kind) or []:
+                print(f"      {kind}: {item.get('code')}: {item.get('description')}")
+
+    print("=== Сборка 162")
+    found = get("/v1/builds", {"filter[app]": app_id, "filter[version]": "162", "limit": 1}).get("data", [])
+    if not found:
+        print("  не найдена")
+        return
+    build_id = found[0]["id"]
+    show("Сборка", mask(found[0]["attributes"]))
+    bundles = attempt("buildBundles", lambda: get_all(f"/v1/builds/{build_id}/buildBundles")[0]) or []
+    for b in bundles:
+        show("Состав сборки", b["attributes"])
+    attempt("шифрование", lambda: show("Декларация шифрования", (get(f"/v1/builds/{build_id}/appEncryptionDeclaration").get("data") or {}).get("attributes")))
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
@@ -687,6 +729,8 @@ def main():
         prepare()
     elif command == "submit":
         submit()
+    elif command == "diag":
+        diag()
     else:
         print(f"Неизвестная команда: {command}")
         return 1

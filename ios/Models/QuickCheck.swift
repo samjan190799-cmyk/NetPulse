@@ -87,6 +87,52 @@ enum QuickCheckVerdict: String, Codable, Sendable, Equatable {
     }
 }
 
+// MARK: - Журнал шагов кнопки
+
+/// Короткий журнал шагов быстрой проверки: кто запустил (приложение или расширение виджетов), чем кончилось.
+/// Кнопку в Пункте управления нажимают вне приложения, и без этого журнала не видно, запустилась ли она вообще.
+/// Лежит в общем контейнере, поэтому приложение читает записи расширения виджетов.
+enum QuickCheckTrace {
+    private static let lock = NSLock()
+    static let maxLines = 24
+
+    private static var fileURL: URL? {
+        FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: QuickCheckLog.groupIdentifier)?
+            .appendingPathComponent("netpulse_quick_trace.txt")
+    }
+
+    static func record(_ text: String, now: Date = Date()) {
+        guard let url = fileURL else { return }
+        let bundle = Bundle.main.bundleIdentifier ?? "?"
+        let line = "\(stamp(now)) [\(bundle.hasSuffix("Widgets") ? "виджеты" : "приложение")] \(text)"
+        lock.withLock {
+            var lines = (try? String(contentsOf: url, encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
+            lines.append(line)
+            if lines.count > maxLines { lines.removeFirst(lines.count - maxLines) }
+            try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+
+    static func lines() -> [String] {
+        guard let url = fileURL else { return [] }
+        return lock.withLock {
+            (try? String(contentsOf: url, encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
+        }
+    }
+
+    static func clear() {
+        guard let url = fileURL else { return }
+        lock.withLock { try? FileManager.default.removeItem(at: url) }
+    }
+
+    private static func stamp(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss"
+        return formatter.string(from: date)
+    }
+}
+
 // MARK: - Состояние кнопки в Пункте управления
 
 /// Что показывает кнопка «Проверить связь» в Пункте управления: итог последней проверки. Если замеров давно не было

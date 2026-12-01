@@ -26,6 +26,7 @@ public struct SettingsView: View {
     @State private var alertsEnabled: Bool = AlertNotifier.shared.isEnabled
     @State private var morningSummaryOn: Bool = MorningSummarySettings.shared.isEnabled
     @State private var morningSummaryDenied = false
+    @State private var quickCheckTrace: [String] = []
     @State private var morningSummaryTime: Date = {
         let settings = MorningSummarySettings.shared
         return Calendar.current.date(bySettingHour: settings.hour, minute: settings.minute, second: 0, of: Date()) ?? Date()
@@ -284,6 +285,33 @@ public struct SettingsView: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("quickCheckHint")
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Журнал кнопки «Проверить связь»")
+                            .font(.system(size: 15, weight: .medium))
+                        if quickCheckTrace.isEmpty {
+                            Text("Пусто: кнопку ещё ни разу не нажимали, или система не запустила её действие.")
+                                .font(.system(size: 12))
+                                .foregroundStyle(NPTheme.textSecondary)
+                        } else {
+                            ForEach(Array(quickCheckTrace.enumerated()), id: \.offset) { _, line in
+                                Text(line)
+                                    .font(.system(size: 11, design: .monospaced))
+                                    .foregroundStyle(NPTheme.textSecondary)
+                            }
+                        }
+                        HStack(spacing: 16) {
+                            Button("Обновить") { quickCheckTrace = QuickCheckTrace.lines().reversed() }
+                            Button("Очистить", role: .destructive) {
+                                QuickCheckTrace.clear()
+                                quickCheckTrace = []
+                            }
+                        }
+                        .font(.system(size: 13))
+                        .buttonStyle(.borderless)
+                    }
+                    .onAppear { quickCheckTrace = QuickCheckTrace.lines().reversed() }
+                    .accessibilityIdentifier("quickCheckTrace")
                 }
 
                 // 3. Статус и параметры опроса

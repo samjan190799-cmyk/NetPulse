@@ -89,7 +89,9 @@ struct CheckConnectionIntent: AppIntent {
     static let openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        QuickCheckTrace.record("Siri/Команды: запущена")
         let result = await QuickCheckService.runAndRecord()
+        QuickCheckTrace.record("Siri/Команды: \(result.verdict.title)")
         return .result(dialog: "\(result.spokenText)")
     }
 }
@@ -102,8 +104,13 @@ struct ControlCheckConnectionIntent: AppIntent {
     static let isDiscoverable: Bool = false
 
     func perform() async throws -> some IntentResult {
+        QuickCheckTrace.record("кнопка: нажата")
+        let started = Date()
         let result = await QuickCheckService.runAndRecord()
+        let ms = Int(Date().timeIntervalSince(started) * 1000)
+        QuickCheckTrace.record("кнопка: проверка готова: \(result.verdict.title), узлов \(result.reached) из \(result.total), \(ms) мс")
         await QuickCheckService.postResult(result)
+        QuickCheckTrace.record("кнопка: готово")
         return .result()
     }
 }
@@ -116,7 +123,9 @@ struct WidgetCheckConnectionIntent: AppIntent {
     static let isDiscoverable: Bool = false
 
     func perform() async throws -> some IntentResult {
-        await QuickCheckService.runAndRecord()
+        QuickCheckTrace.record("кнопка в виджете: нажата")
+        let result = await QuickCheckService.runAndRecord()
+        QuickCheckTrace.record("кнопка в виджете: \(result.verdict.title)")
         return .result()
     }
 }

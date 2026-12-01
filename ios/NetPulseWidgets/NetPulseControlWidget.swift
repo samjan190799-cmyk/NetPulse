@@ -26,6 +26,7 @@ struct NetPulseCheckControl: ControlWidget {
         }
 
         func currentValue() async throws -> QuickCheckControlState {
+            QuickCheckTrace.record("кнопка: состояние запрошено системой")
             let snapshot = WidgetDataManager.shared.loadLatestSnapshot()
             return QuickCheckControlState.make(
                 pingMs: snapshot.pingMs,

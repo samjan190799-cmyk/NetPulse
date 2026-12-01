@@ -525,7 +525,7 @@ private struct AccessoryCircularView: View {
                 Text(data.formattedPing)
                     .font(.system(size: 14, weight: .heavy, design: .rounded))
                     .monospacedDigit()
-                Text("ms")
+                Text("мс")
                     .font(.system(size: 8, weight: .bold))
             }
         }
@@ -535,22 +535,46 @@ private struct AccessoryCircularView: View {
 private struct AccessoryRectangularView: View {
     let data: NetPulseWidgetData
 
+    /// Скорость показываем, только если её измеряли (быстрая проверка её не считает, там остаются прежние числа)
+    private var hasSpeed: Bool {
+        data.downloadSpeedMbps > 0 || data.uploadSpeedMbps > 0
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                Image(systemName: "gauge.with.dots.needle.67percent")
-                    .font(.system(size: 10, weight: .bold))
-                Text("KAP • \(verdict(of: data)?.title ?? data.connectionType)")
-                    .font(.system(size: 11, weight: .bold))
+        HStack(alignment: .center, spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Image(systemName: verdict(of: data)?.symbolName ?? "bolt.fill")
+                        .font(.system(size: 11, weight: .bold))
+                    Text("KAP · \(verdict(of: data)?.title ?? data.connectionType)")
+                        .font(.system(size: 12, weight: .bold))
+                        .lineLimit(1)
+                }
+
+                Text("Пинг \(data.formattedPing) · потери \(String(format: "%.0f", data.lossPercent))%")
+                    .font(.system(size: 11, weight: .semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+
+                if hasSpeed {
+                    Text("↓ \(NetPulseWidgetData.speedText(data.downloadSpeedMbps, decimals: 0)) · ↑ \(NetPulseWidgetData.speedText(data.uploadSpeedMbps, decimals: 0)) Мбит/с")
+                        .font(.system(size: 10, weight: .regular))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text("Пинг: \(data.formattedPing) (джиттер: \(data.formattedJitter))")
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                .monospacedDigit()
-
-            Text("↓ \(NetPulseWidgetData.speedText(data.downloadSpeedMbps, decimals: 0)) Mbps • ↑ \(NetPulseWidgetData.speedText(data.uploadSpeedMbps, decimals: 0)) Mbps")
-                .font(.system(size: 10, weight: .regular))
-                .monospacedDigit()
+            // Быстрая проверка связи одним касанием, приложение не открывается
+            Button(intent: WidgetCheckConnectionIntent()) {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 12, weight: .bold))
+                    .frame(width: 26, height: 26)
+                    .background(Color.white.opacity(0.2), in: Circle())
+            }
+            .buttonStyle(.plain)
         }
     }
 }

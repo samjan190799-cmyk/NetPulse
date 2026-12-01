@@ -347,6 +347,22 @@ struct TCPQuickCheckConnector: QuickCheckConnecting {
 
 // MARK: - Тип подключения
 
+/// Что известно о подключении: подпись для интерфейса и можно ли тратить трафик на замер скорости
+struct QuickCheckPathInfo: Sendable, Equatable {
+    let label: String
+    let isExpensive: Bool
+    let isConstrained: Bool
+
+    /// Замер скорости качает десятки мегабайт: только по обычному Wi-Fi или кабелю. Мобильная сеть, раздача с другого
+    /// телефона (дорогие сети) и режим экономии данных замер скорости не получают; неизвестное подключение тоже.
+    var allowsSpeedTest: Bool {
+        label != "Нет сети" && label != "Сеть" && !isExpensive && !isConstrained
+    }
+
+    /// Не удалось узнать вовремя: считаем дорогим, чтобы не тратить трафик зря
+    static let unknown = QuickCheckPathInfo(label: "Сеть", isExpensive: true, isConstrained: false)
+}
+
 enum QuickCheckNetwork {
     /// Подпись для интерфейса: слова совпадают с теми, по которым виджет выбирает значок
     static func label(for path: NWPath) -> String {
@@ -357,34 +373,42 @@ enum QuickCheckNetwork {
         return "Сеть"
     }
 
+    static func info(for path: NWPath) -> QuickCheckPathInfo {
+        QuickCheckPathInfo(label: label(for: path), isExpensive: path.isExpensive, isConstrained: path.isConstrained)
+    }
+
     /// Текущее подключение: первое сообщение монитора пути приходит сразу; если нет, через секунду отдаём «Сеть»
-    static func currentLabel() async -> String {
+    static func currentInfo() async -> QuickCheckPathInfo {
         await PathSnapshot().read()
+    }
+
+    static func currentLabel() async -> String {
+        await currentInfo().label
     }
 }
 
 private final class PathSnapshot: @unchecked Sendable {
     private let monitor = NWPathMonitor()
     private let lock = NSLock()
-    private var continuation: CheckedContinuation<String, Never>?
+    private var continuation: CheckedContinuation<QuickCheckPathInfo, Never>?
     private var finished = false
 
-    func read() async -> String {
-        await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+    func read() async -> QuickCheckPathInfo {
+        await withCheckedContinuation { (continuation: CheckedContinuation<QuickCheckPathInfo, Never>) in
             lock.lock()
             self.continuation = continuation
             lock.unlock()
             monitor.pathUpdateHandler = { [weak self] path in
-                self?.finish(QuickCheckNetwork.label(for: path))
+                self?.finish(QuickCheckNetwork.info(for: path))
             }
             monitor.start(queue: DispatchQueue.global(qos: .userInitiated))
             DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 1) { [weak self] in
-                self?.finish("Сеть")
+                self?.finish(.unknown)
             }
         }
     }
 
-    private func finish(_ label: String) {
+    private func finish(_ info: QuickCheckPathInfo) {
         lock.lock()
         guard !finished, let continuation else {
             lock.unlock()
@@ -394,7 +418,7 @@ private final class PathSnapshot: @unchecked Sendable {
         self.continuation = nil
         lock.unlock()
         monitor.cancel()
-        continuation.resume(returning: label)
+        continuation.resume(returning: info)
     }
 }
 

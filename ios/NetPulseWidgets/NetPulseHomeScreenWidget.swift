@@ -158,9 +158,14 @@ private struct SmallWidgetView: View {
         verdictColor(verdict(of: data))
     }
 
+    /// Скорость уже мерили (в приложении или кнопкой «Обновить»); 0 означает «замера не было»
+    private var hasSpeed: Bool {
+        data.downloadSpeedMbps > 0 || data.uploadSpeedMbps > 0
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            // Верх: Иконка и тип подключения, справа кнопка «Проверить»
+            // Верх: Иконка и тип подключения, справа кнопка «Обновить»
             HStack(spacing: 5) {
                 Image(systemName: connectionIcon(data.connectionType))
                     .font(.system(size: 11, weight: .bold))
@@ -209,21 +214,43 @@ private struct SmallWidgetView: View {
 
             Spacer()
 
-            // Низ: Джиттер и Health Score
+            // Низ: скорость (если уже мерили), иначе джиттер; справа Health Score
             HStack(spacing: 6) {
-                HStack(spacing: 3) {
-                    Image(systemName: "waveform.path.ecg")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(.cyan)
-                    Text(data.formattedJitter)
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .monospacedDigit()
-                        .foregroundStyle(.cyan)
+                if hasSpeed {
+                    HStack(spacing: 3) {
+                        Image(systemName: "arrow.down")
+                            .font(.system(size: 8, weight: .bold))
+                        Text(NetPulseWidgetData.speedText(data.downloadSpeedMbps, decimals: 0))
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 8, weight: .bold))
+                        Text(NetPulseWidgetData.speedText(data.uploadSpeedMbps, decimals: 0))
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                    }
+                    .foregroundStyle(.cyan)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(Color.cyan.opacity(0.12))
+                    .clipShape(Capsule())
+                } else {
+                    HStack(spacing: 3) {
+                        Image(systemName: "waveform.path.ecg")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(.cyan)
+                        Text(data.formattedJitter)
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundStyle(.cyan)
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(Color.cyan.opacity(0.12))
+                    .clipShape(Capsule())
                 }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .background(Color.cyan.opacity(0.12))
-                .clipShape(Capsule())
 
                 Spacer()
 
@@ -271,6 +298,9 @@ private struct MediumWidgetView: View {
                         .font(.system(size: 10, weight: .heavy))
                         .foregroundStyle(.white.opacity(0.6))
                         .tracking(0.5)
+                    Spacer(minLength: 0)
+                    // «Обновить» пересчитывает связь и скорость, не открывая приложение
+                    CheckButton(size: 9)
                 }
 
                 HStack(spacing: 12) {
@@ -414,6 +444,8 @@ private struct LargeWidgetView: View {
                 .padding(.vertical, 4)
                 .background(healthColor(data.isStale ? nil : data.healthScore).opacity(0.12))
                 .clipShape(Capsule())
+
+                CheckButton(size: 12)
             }
 
             // Метрики качества в 4 ячейках

@@ -56,6 +56,34 @@ public final class SpeedtestEngine: Sendable {
 
     public init() {}
 
+    /// Короткий замер скорости для кнопки «Обновить» в виджете: скачивание и отдача по несколько секунд (весь замер
+    /// около шести секунд). Полный замер с настройкой потоков и пингом делает `runSpeedtest`.
+    public func measureQuickSpeed(
+        downloadSeconds: Double = 3.0,
+        uploadSeconds: Double = 2.5
+    ) async -> (downloadMbps: Double, uploadMbps: Double) {
+        let download = await measureMultiStreamDownload(
+            endpoints: primaryDownloadEndpoints,
+            streamCount: 3,
+            durationSeconds: downloadSeconds
+        )
+        // Ничего не скачано — замера нет; отдачу на мёртвом соединении не мерим
+        guard download > 0 else { return (0, 0) }
+        var upload = await measureMultiStreamUpload(
+            endpoints: primaryUploadEndpoints,
+            streamCount: 2,
+            durationSeconds: uploadSeconds
+        )
+        if upload <= 0 {
+            upload = await measureMultiStreamUpload(
+                endpoints: fallbackUploadEndpoints,
+                streamCount: 1,
+                durationSeconds: 2.0
+            )
+        }
+        return ((download * 10).rounded() / 10, (upload * 10).rounded() / 10)
+    }
+
     /// Запуск полного цикла мультипоточного тестирования (Multi-Stream Ping + Download + Upload)
     public func runSpeedtest(
         progressHandler: (@Sendable (Double, Double) -> Void)? = nil

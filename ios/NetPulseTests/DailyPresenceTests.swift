@@ -538,6 +538,71 @@ final class QuickCheckSnapshotTests: XCTestCase {
         XCTAssertEqual(merged.healthScore, 0)
         XCTAssertEqual(QuickCheckVerdict.fromSnapshot(pingMs: merged.pingMs, lossPercent: merged.lossPercent), .offline)
     }
+
+    private func oldSnapshot() -> NetPulseWidgetData {
+        NetPulseWidgetData(
+            downloadSpeedMbps: 250,
+            uploadSpeedMbps: 80,
+            pingMs: 99,
+            jitterMs: nil,
+            lossPercent: 0,
+            ispName: "Домашний Wi-Fi",
+            connectionType: "Wi-Fi",
+            todayTrafficBytes: 1_000,
+            budgetTotalBytes: 0,
+            budgetUsedBytes: 0,
+            healthScore: 50,
+            dnsHosts: [],
+            lastUpdated: date(10, 8)
+        )
+    }
+
+    func testFreshSpeedReplacesTheOldOneAndKeepsTheRest() async {
+        let merged = QuickCheckService.merged(
+            await result(["1.1.1.1": 20, "8.8.8.8": 30, "9.9.9.9": 40]),
+            into: oldSnapshot(),
+            speed: (downloadMbps: 94.3, uploadMbps: 41.7)
+        )
+        XCTAssertEqual(merged.downloadSpeedMbps, 94.3)
+        XCTAssertEqual(merged.uploadSpeedMbps, 41.7)
+        XCTAssertEqual(merged.pingMs, 30)
+        XCTAssertEqual(merged.todayTrafficBytes, 1_000)
+    }
+
+    func testEmptySpeedMeasurementDoesNotWipeTheOldSpeed() async {
+        // Ничего не скачано: замер не удался, на экране остаётся прежняя скорость, а не ноль
+        let merged = QuickCheckService.merged(
+            await result(["8.8.8.8": 30]),
+            into: oldSnapshot(),
+            speed: (downloadMbps: 0, uploadMbps: 0)
+        )
+        XCTAssertEqual(merged.downloadSpeedMbps, 250)
+        XCTAssertEqual(merged.uploadSpeedMbps, 80)
+    }
+
+    func testDownloadWithoutUploadStillShowsTheDownload() async {
+        let merged = QuickCheckService.merged(
+            await result(["8.8.8.8": 30]),
+            into: oldSnapshot(),
+            speed: (downloadMbps: 60, uploadMbps: 0)
+        )
+        XCTAssertEqual(merged.downloadSpeedMbps, 60)
+        XCTAssertEqual(merged.uploadSpeedMbps, 0)
+    }
+
+    func testSpeedTestIsAllowedOnlyOnPlainWiFiOrCable() {
+        func info(_ label: String, expensive: Bool = false, constrained: Bool = false) -> QuickCheckPathInfo {
+            QuickCheckPathInfo(label: label, isExpensive: expensive, isConstrained: constrained)
+        }
+        XCTAssertTrue(info("Wi-Fi").allowsSpeedTest)
+        XCTAssertTrue(info("Ethernet").allowsSpeedTest)
+        // Мобильная сеть, раздача с телефона, экономия данных, нет сети и неизвестное подключение — без замера
+        XCTAssertFalse(info("Мобильная сеть", expensive: true).allowsSpeedTest)
+        XCTAssertFalse(info("Wi-Fi", expensive: true).allowsSpeedTest)
+        XCTAssertFalse(info("Wi-Fi", constrained: true).allowsSpeedTest)
+        XCTAssertFalse(info("Нет сети").allowsSpeedTest)
+        XCTAssertFalse(QuickCheckPathInfo.unknown.allowsSpeedTest)
+    }
 }
 
 // MARK: - Кнопка в Пункте управления

@@ -13,6 +13,17 @@ import Foundation
 import UserNotifications
 import WidgetKit
 
+/// Короткий замер скорости: вынесен в протокол, чтобы тесты подставляли готовые цифры вместо настоящей сети
+protocol QuickSpeedMeasuring: Sendable {
+    func measure() async -> (downloadMbps: Double, uploadMbps: Double)
+}
+
+struct EngineQuickSpeedMeter: QuickSpeedMeasuring {
+    func measure() async -> (downloadMbps: Double, uploadMbps: Double) {
+        await SpeedtestEngine.shared.measureQuickSpeed()
+    }
+}
+
 /// Сама проверка с записью итога: общая для всех способов запуска
 enum QuickCheckService {
     /// Идентификатор кнопки в Пункте управления (общий для расширения виджетов и приложения)
@@ -25,13 +36,20 @@ enum QuickCheckService {
         }
     }
 
-    /// Снимок виджета после проверки: пинг, потери, тип сети и узлы берутся из проверки, а скорость, трафик и
-    /// остальное остаются прежними (их знает только приложение)
-    static func merged(_ result: QuickCheckResult, into old: NetPulseWidgetData) -> NetPulseWidgetData {
+    /// Снимок виджета после проверки: пинг, потери, тип сети и узлы берутся из проверки. Скорость берётся из
+    /// свежего замера (`speed`), а если замера не было, остаётся прежней; трафик и остальное тоже прежние
+    /// (их знает только приложение).
+    static func merged(
+        _ result: QuickCheckResult,
+        into old: NetPulseWidgetData,
+        speed: (downloadMbps: Double, uploadMbps: Double)? = nil
+    ) -> NetPulseWidgetData {
         let hasOldData = old.lastUpdated != .distantPast
+        // Пустой замер (ничего не скачано) не затирает прежнюю скорость нулём
+        let freshSpeed: (downloadMbps: Double, uploadMbps: Double)? = (speed?.downloadMbps ?? 0) > 0 ? speed : nil
         return NetPulseWidgetData(
-            downloadSpeedMbps: old.downloadSpeedMbps,
-            uploadSpeedMbps: old.uploadSpeedMbps,
+            downloadSpeedMbps: freshSpeed?.downloadMbps ?? old.downloadSpeedMbps,
+            uploadSpeedMbps: freshSpeed?.uploadMbps ?? old.uploadSpeedMbps,
             pingMs: result.medianMs,
             jitterMs: nil,
             lossPercent: result.lossPercent,
@@ -50,15 +68,40 @@ enum QuickCheckService {
 
     /// Проверяет связь, записывает итог в журнал и в снимок виджета и пересчитывает утреннюю сводку.
     /// `reloadWidgets: false` — для вызова из самого виджета: перезагрузка внутри обновления виджета зациклилась бы.
+    /// `measureSpeed: true` — после проверки связи ещё и коротко замерить скорость (кнопка «Обновить» в виджете).
+    /// Замер качает десятки мегабайт, поэтому идёт только по обычному Wi-Fi или кабелю: по мобильной сети, раздаче
+    /// с другого телефона и в режиме экономии данных прежняя скорость остаётся на экране без обновления.
     @discardableResult
     static func runAndRecord(
         reloadWidgets: Bool = true,
+        measureSpeed: Bool = false,
         connector: any QuickCheckConnecting = TCPQuickCheckConnector(),
+        speedMeter: any QuickSpeedMeasuring = EngineQuickSpeedMeter(),
+        path: QuickCheckPathInfo? = nil,
         now: Date = Date()
     ) async -> QuickCheckResult {
         let result = await QuickCheck.run(connector: connector, now: now)
         QuickCheckLog.shared.append(result.sample)
-        let snapshot = merged(result, into: WidgetDataManager.shared.loadLatestSnapshot())
+        var speed: (downloadMbps: Double, uploadMbps: Double)?
+        if measureSpeed {
+            if result.reached == 0 {
+                QuickCheckTrace.record("скорость: пропущена, связи нет")
+            } else {
+                let info: QuickCheckPathInfo
+                if let path {
+                    info = path
+                } else {
+                    info = await QuickCheckNetwork.currentInfo()
+                }
+                if info.allowsSpeedTest {
+                    speed = await speedMeter.measure()
+                    QuickCheckTrace.record("скорость: ↓ \(speed?.downloadMbps ?? 0) ↑ \(speed?.uploadMbps ?? 0) Мбит/с")
+                } else {
+                    QuickCheckTrace.record("скорость: пропущена, \(info.label), экономия трафика")
+                }
+            }
+        }
+        let snapshot = merged(result, into: WidgetDataManager.shared.loadLatestSnapshot(), speed: speed)
         WidgetDataManager.shared.saveSnapshot(snapshot, reloadTimelines: reloadWidgets)
         // Итог уже записан: кнопка в Пункте управления сразу показывает его цветом и подписью
         if reloadWidgets { reloadControl() }
@@ -118,13 +161,14 @@ struct ControlCheckConnectionIntent: AppIntent {
 /// Кнопка «Проверить» в виджете: ответ видно прямо в виджете, который перерисовывается
 struct WidgetCheckConnectionIntent: AppIntent {
     static let title: LocalizedStringResource = "Проверить связь"
-    static let description = IntentDescription("Обновляет данные виджета быстрой проверкой связи.")
+    static let description = IntentDescription("Обновляет данные виджета: связь, потери и скорость.")
     static let openAppWhenRun: Bool = false
     static let isDiscoverable: Bool = false
 
     func perform() async throws -> some IntentResult {
         QuickCheckTrace.record("кнопка в виджете: нажата")
-        let result = await QuickCheckService.runAndRecord()
+        // «Обновить» в виджете обновляет всё: связь, потери, узлы и скорость
+        let result = await QuickCheckService.runAndRecord(measureSpeed: true)
         QuickCheckTrace.record("кнопка в виджете: \(result.verdict.title)")
         return .result()
     }

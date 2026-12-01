@@ -21,13 +21,19 @@ HOW TO TEST
 STABILITY TEST ("Инструменты" tab -> «Тест стабильности», free)
 The user starts a 5-60 minute test: once a second the app opens a TCP connection to public DNS servers (about 5 MB per hour) and shows losses, latency and outages. On iOS 26 it runs as a user-initiated BGContinuedProcessingTask (system progress UI, the user can cancel); on earlier iOS only while the app is open. No location, no account.
 
-ADVERTISING AND TRACKING
-No advertising, no third-party SDKs, no analytics, no tracking (no AppTrackingTransparency). App Privacy: "Data Not Collected". No account, no server. The AI audit runs on the device.
+ADVERTISING AND TRACKING (new in 1.1)
+Free users see ads from the Yandex Advertising Network (Yandex Mobile Ads SDK 8.8.0, Swift Package Manager; the SDK bundles Yandex AppMetrica): ONE 320x50 banner above the tab bar and, once in a few completed speed tests, a full-screen interstitial. There are no ads for PRO subscribers, in the Dynamic Island, in widgets or in notifications.
+AppTrackingTransparency: the system prompt is shown once, a moment after launch; NSUserTrackingUsageDescription explains the purpose. The advertising identifier (IDFA) is passed to the SDK only if the user allows tracking; the app works the same if the user declines. The app's location is NOT passed to the SDK (setLocationTracking(false)); routes and measurements never leave the device. SKAdNetworkItems and the privacy manifest (PrivacyInfo.xcprivacy) are included. The App Privacy answers and the privacy policy describe the ads.
+No account, no own server. The AI audit runs on the device.
 
 SUBSCRIPTION (NetPulse PRO)
 ONE auto-renewable subscription, product com.samvel.netpulse.pro.monthly2, USD 0.99 per month. It unlocks: (1) speed in the Dynamic Island / Live Activity, (2) the floating game HUD inside the app, (3) the deep AI audit ("Инструменты" tab -> "AI-аудит"). Everything else is free. The paywall (price, auto-renewal terms, Terms of Use and Privacy Policy links, "Восстановить покупки") opens from "Настройки" tab -> "Оформить NetPulse PRO" or by tapping "Островок". Purchases go only through StoreKit.
 
-WIDGETS AND LIVE ACTIVITY
-Home Screen widget "NetPulse Монитор" (WidgetKit) and a Live Activity on the Lock Screen and in the Dynamic Island, with an "Обновить" button (LiveActivityIntent: one fresh network measurement per tap). Both work without location permission.
+WIDGETS, LOCK SCREEN, CONTROL CENTER, LIVE ACTIVITY
+- Home Screen widgets (small, medium, large) and Lock Screen widgets (WidgetKit) show ping, loss and speed. Their "Обновить" button is an interactive widget button (AppIntent, runs in the widget extension without opening the app): one quick connectivity check (TCP connections to 1.1.1.1, 8.8.8.8 and 9.9.9.9 on port 443) and a short speed sample (about 6 seconds, a few tens of megabytes) against Cloudflare. While it runs, the widget shows a bright pulse line and "Измеряю…". The speed sample runs only when the user taps the button.
+- Control Center button "Проверить связь" (iOS 18 ControlWidget; can be assigned to the Action Button): the same quick connectivity check, no speed sample, the result is shown on the button.
+- Morning summary: an OPTIONAL local notification ("Настройки" -> "Каждый день", switch and time) with a short summary of yesterday's connectivity from the on-device log. It is off until the user turns it on; notification permission is requested only then. Nothing is uploaded.
+- Live Activity (Lock Screen and Dynamic Island, PRO) with an "Обновить" button (LiveActivityIntent: one fresh network measurement per tap).
+All of this works without location permission.
 
 The app's interface is in Russian.

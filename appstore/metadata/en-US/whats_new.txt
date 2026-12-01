@@ -1,0 +1,8 @@
+Version 1.1
+• "Refresh" button in widgets: one tap checks connection, packet loss and speed without opening the app. While it runs, the widget shows a pulsing line like on the app's home screen.
+• Home Screen and Lock Screen widgets with speed, ping and loss.
+• "Check connection" button in Control Center (iOS 18) and on the Action Button.
+• Morning summary: a short notification about how your internet worked yesterday. Turn it on in Settings.
+• The free version now shows ads from the Yandex Advertising Network. PRO turns them off.
+• The name under the icon is now "KAP".
+• Fixes and speed improvements.

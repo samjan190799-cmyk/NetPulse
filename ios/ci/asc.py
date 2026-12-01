@@ -272,13 +272,43 @@ def upsert_localization(kind, parent_path, parent_type, parent_id, locale, attrs
     return created["data"]["id"]
 
 
-def current_version(app_id):
+EDITABLE_STATES = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
+
+
+def editable_version(app_id):
     versions = get_all(f"/v1/apps/{app_id}/appStoreVersions", {"filter[platform]": "IOS"})[0]
-    editable = [v for v in versions if v["attributes"].get("appStoreState") in (
-        "PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")]
-    if not editable:
+    editable = [v for v in versions if v["attributes"].get("appStoreState") in EDITABLE_STATES]
+    return editable[0] if editable else None
+
+
+def current_version(app_id):
+    version = editable_version(app_id)
+    if not version:
         sys.exit("Нет версии, которую можно редактировать (все уже отправлены или выпущены)")
-    return editable[0]
+    return version
+
+
+def ensure_version(app_id, cfg):
+    """Версия для редактирования. Если все версии уже выпущены, создаёт новую по номеру из config.json (versionString)."""
+    version = editable_version(app_id)
+    if version:
+        return version
+    number = cfg.get("versionString")
+    if not number:
+        sys.exit("Нет версии для редактирования, а в config.json не задан versionString для новой")
+    created = request("POST", "/v1/appStoreVersions", body=payload(
+        "appStoreVersions", {"platform": "IOS", "versionString": number, "releaseType": cfg.get("releaseType", "MANUAL")},
+        {"app": link("apps", app_id)}))
+    print(f"    создана версия {number} ({created['data']['id']})")
+    return created["data"]
+
+
+def pick_editable_info(infos):
+    """У приложения с выпущенной версией две карточки сведений: действующая и для новой версии. Правим новую."""
+    for info in infos:
+        if info["attributes"].get("appStoreState") in EDITABLE_STATES:
+            return info
+    return infos[0]
 
 
 def upload_screenshots(loc_id, display_candidates, files):
@@ -404,10 +434,13 @@ def prepare():
     app_id = app["id"]
     print(f"Приложение {app['attributes'].get('name')} ({app_id}), основной язык сейчас {app['attributes'].get('primaryLocale')}")
 
-    version = current_version(app_id)
+    print("=== Версия")
+    version = attempt("Версия", lambda: ensure_version(app_id, cfg))
+    if not version:
+        sys.exit("Нет версии для заполнения")
     version_id = version["id"]
     infos = get_all(f"/v1/apps/{app_id}/appInfos")[0]
-    info_id = infos[0]["id"]
+    info_id = pick_editable_info(infos)["id"]
 
     # 1. Приложение: права на контент
     def step_app():
@@ -435,8 +468,24 @@ def prepare():
                 "promotionalText": meta_text(f"metadata/{locale}/promotional_text.txt"),
                 "supportUrl": meta_text(f"metadata/{locale}/support_url.txt"),
                 "marketingUrl": meta_text(f"metadata/{locale}/marketing_url.txt"),
-            }, {"description", "keywords", "promotionalText", "supportUrl", "marketingUrl"})
+                "whatsNew": meta_text(f"metadata/{locale}/whats_new.txt"),
+            }, {"description", "keywords", "promotionalText", "supportUrl", "marketingUrl", "whatsNew"})
     safe_step("Тексты версии", step_version_text)
+
+    # «Что нового» для остальных языков карточки (у версий после первой оно обязательно в каждом языке)
+    def step_other_whats_new():
+        for loc in get_all(f"/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations")[0]:
+            tag = loc["attributes"].get("locale")
+            if tag == locale:
+                continue
+            text = meta_text(f"metadata/{tag}/whats_new.txt")
+            if not text:
+                print(f"    [{tag}] нет metadata/{tag}/whats_new.txt — пропускаю")
+                continue
+            request("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}",
+                    body=payload("appStoreVersionLocalizations", {"whatsNew": text}, id_=loc["id"]))
+            print(f"    [{tag}] «Что нового» обновлено ({len(text)} симв.)")
+    safe_step("Что нового (другие языки)", step_other_whats_new)
 
     # 3. Основной язык — русский (если не получится, остаётся прежний, а тексты лежат в обоих языках)
     def step_primary():
@@ -542,7 +591,7 @@ def checklist(app_id):
     version_id = version["id"]
     app = get(f"/v1/apps/{app_id}")["data"]
     info = get_all(f"/v1/apps/{app_id}/appInfos", {"include": "primaryCategory"})
-    info_item = info[0][0]
+    info_item = pick_editable_info(info[0])
     problems = 0
 
     def check(ok, text):
@@ -557,6 +606,8 @@ def checklist(app_id):
         tag = a.get("locale")
         check(bool(a.get("description")), f"[{tag}] описание")
         check(bool(a.get("keywords")), f"[{tag}] ключевые слова")
+        if version["attributes"].get("versionString") not in ("1.0", None):
+            check(bool(a.get("whatsNew")), f"[{tag}] «Что нового»")
         check(bool(a.get("supportUrl")), f"[{tag}] ссылка на поддержку")
         sets = get_all(f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")[0]
         for shot_set in sets:

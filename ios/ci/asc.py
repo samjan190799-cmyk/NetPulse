@@ -705,6 +705,15 @@ def diag():
             for item in state.get(kind) or []:
                 print(f"      {kind}: {item.get('code')}: {item.get('description')}")
 
+    print("=== Конфиденциальность приложения: проба путей API (только чтение)")
+    for path in (f"/v1/apps/{app_id}/appDataUsages", f"/v1/apps/{app_id}/dataUsages", f"/v1/apps/{app_id}/appPrivacy",
+                 f"/v1/apps/{app_id}/appDataUsagesPublishState", f"/v1/apps/{app_id}/dataUsagePublishState",
+                 f"/v1/apps/{app_id}/appInfos?include=appPrivacy", f"/v1/appDataUsages?filter[app]={app_id}"):
+        def probe_path(path=path):
+            result = get(path)
+            print(f"  ✅ {path}: найден, элементов {len(result.get('data') or []) if isinstance(result.get('data'), list) else 'объект'}")
+        attempt(path, probe_path)
+
     print("=== Сборка 162")
     found = get("/v1/builds", {"filter[app]": app_id, "filter[version]": "162", "limit": 1}).get("data", [])
     if not found:

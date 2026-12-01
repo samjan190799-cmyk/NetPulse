@@ -613,7 +613,11 @@ def checklist(app_id):
         for shot_set in sets:
             count = len(get_all(f"/v1/appScreenshotSets/{shot_set['id']}/appScreenshots")[0])
             check(count >= 1, f"[{tag}] скриншоты {shot_set['attributes'].get('screenshotDisplayType')}: {count}")
-        check(bool(sets), f"[{tag}] есть хотя бы один набор скриншотов")
+        if sets or tag == app["attributes"].get("primaryLocale"):
+            check(bool(sets), f"[{tag}] есть хотя бы один набор скриншотов")
+        else:
+            # У неосновного языка без своих скриншотов магазин показывает скриншоты основного языка (так вышла и версия 1.0)
+            print(f"  ℹ️ [{tag}] своих скриншотов нет: показываются скриншоты основного языка")
     for loc in get_all(f"/v1/appInfos/{info_item['id']}/appInfoLocalizations")[0]:
         a = loc["attributes"]
         check(bool(a.get("name")), f"[{a.get('locale')}] название")

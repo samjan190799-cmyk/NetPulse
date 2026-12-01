@@ -1,39 +1,35 @@
 BACKGROUND LOCATION
-The "location" background mode (UIBackgroundModes) is used by ONE feature only: Home screen ("Сеть" tab) -> "Record route" (Russian UI: «Записать маршрут»).
-While the user records a route, the app saves every few seconds the device position and the network quality there (TCP connect time to 1.1.1.1, connection type, optionally a short download-speed sample). The map shows the route coloured by quality and marks places without connectivity. This needs continuous location while the phone is in a pocket, a car or a train.
+The "location" background mode is used by ONE feature: Home screen -> "Record route" (Russian UI: «Записать маршрут»). While the user records a route, the app saves every few seconds the position and the network quality there (TCP connect time to 1.1.1.1, connection type, optionally a short download-speed sample); the map colours the route by quality. This needs continuous location in a pocket, car or train.
 
 USER CONTROL
-- Recording starts ONLY when the user taps "Record route"; never at launch. The only way a recording continues without the app open is the opt-in switch below.
-- While recording, the iOS location indicator and a red "Recording" pill with a timer are visible; the user ends it with "Stop and save".
-- Location permission ("While Using the App") is requested only after that tap; the purpose string says the data stays on the device.
-- Routes are stored on the device, excluded from backups, never uploaded; the user can delete one route or all routes.
-- "Настройки" tab -> "Запись маршрута": "Записывать маршрут в фоне" (default on; when off, no location in the background) and auto-stop after 20 minutes without movement.
-- There too: "Продолжать запись после закрытия приложения" (keep recording after the app is closed), OFF by default. Only if the user turns it on, the app asks for "Always" location and, only WHILE a route is recorded, uses significant-location-change monitoring: if the app was swiped away, iOS may relaunch it after about 500 m of movement and the recording continues in the same route. It stops when recording stops or the user opens the app. Nothing else happens on that launch.
-- There too: «Режим «Поездка»» (on by default): while recording, warns about weak connectivity ahead using ONLY the user's own saved routes. Nothing new is collected.
-- All other features (speed test, tools, widget, Dynamic Island) work without location permission.
+- Recording starts ONLY when the user taps "Record route", never at launch. The iOS location indicator and a red "Recording" pill are visible; "Stop and save" ends it. Permission ("While Using the App") is requested only after that tap.
+- Routes stay on the device, are excluded from backups, never uploaded, and can be deleted.
+- "Настройки" -> "Запись маршрута": background recording (default on), auto-stop after 20 minutes without movement.
+- "Продолжать запись после закрытия приложения" is OFF by default; only if turned on, the app asks for "Always" and, only WHILE recording, uses significant-location-change monitoring so a recording can continue after iOS relaunches the app.
+- «Режим «Поездка»» (on by default): warns about weak connectivity ahead using ONLY the user's own saved routes.
+- Everything else (speed test, tools, widgets, Dynamic Island) works without location permission.
 
-The map (Apple MapKit) is the home screen, visible before any permission. The route colour comes from the app's own ping, not from location data; no operator coverage data is used.
+The map (Apple MapKit) is the home screen, visible before any permission. Route colour comes from the app's own ping.
 
 HOW TO TEST
-1. Drag the bottom panel up -> "Показать пример маршрута": a labelled DEMO route is drawn.
-2. Tap "Записать маршрут" -> allow "While Using the App" (Simulator: Features -> Location -> City Run), then "Остановить и сохранить": the route is saved under "Мои маршруты" and can be deleted there.
+1. Drag the bottom panel up -> "Показать пример маршрута": a labelled DEMO route.
+2. "Записать маршрут" -> allow "While Using the App" (Simulator: Features -> Location -> City Run) -> "Остановить и сохранить": saved under "Мои маршруты", deletable.
 
-STABILITY TEST ("Инструменты" tab -> «Тест стабильности», free)
-The user starts a 5-60 minute test: once a second the app opens a TCP connection to public DNS servers (about 5 MB per hour) and shows losses, latency and outages. On iOS 26 it runs as a user-initiated BGContinuedProcessingTask (system progress UI, the user can cancel); on earlier iOS only while the app is open. No location, no account.
+STABILITY TEST ("Инструменты" -> «Тест стабильности», free)
+A 5-60 minute test: once a second a TCP connection to public DNS servers (about 5 MB per hour); shows losses, latency and outages. On iOS 26 it runs as a user-initiated BGContinuedProcessingTask.
 
 ADVERTISING AND TRACKING (new in 1.1)
-Free users see ads from the Yandex Advertising Network (Yandex Mobile Ads SDK 8.8.0, Swift Package Manager; the SDK bundles Yandex AppMetrica): ONE 320x50 banner above the tab bar and, once in a few completed speed tests, a full-screen interstitial. There are no ads for PRO subscribers, in the Dynamic Island, in widgets or in notifications.
-AppTrackingTransparency: the system prompt is shown once, a moment after launch; NSUserTrackingUsageDescription explains the purpose. The advertising identifier (IDFA) is passed to the SDK only if the user allows tracking; the app works the same if the user declines. The app's location is NOT passed to the SDK (setLocationTracking(false)); routes and measurements never leave the device. SKAdNetworkItems and the privacy manifest (PrivacyInfo.xcprivacy) are included. The App Privacy answers and the privacy policy describe the ads.
-No account, no own server. The AI audit runs on the device.
+Free users see Yandex Advertising Network ads (Yandex Mobile Ads SDK 8.8.0 via SPM, bundles AppMetrica): one 320x50 banner above the tab bar and, once in a few speed tests, a full-screen interstitial. No ads for PRO subscribers, in the Dynamic Island, widgets or notifications.
+AppTrackingTransparency: the system prompt appears once shortly after launch (NSUserTrackingUsageDescription). The IDFA goes to the SDK only if the user allows tracking; the app works the same if declined. The app's location is NOT passed to the SDK (setLocationTracking(false)); routes and measurements never leave the device. SKAdNetworkItems and PrivacyInfo.xcprivacy are included; App Privacy and the privacy policy describe the ads. No account, no own server.
 
-SUBSCRIPTION (NetPulse PRO)
-ONE auto-renewable subscription, product com.samvel.netpulse.pro.monthly2, USD 0.99 per month. It unlocks: (1) speed in the Dynamic Island / Live Activity, (2) the floating game HUD inside the app, (3) the deep AI audit ("Инструменты" tab -> "AI-аудит"). Everything else is free. The paywall (price, auto-renewal terms, Terms of Use and Privacy Policy links, "Восстановить покупки") opens from "Настройки" tab -> "Оформить NetPulse PRO" or by tapping "Островок". Purchases go only through StoreKit.
+SUBSCRIPTION (PRO)
+ONE auto-renewable subscription, com.samvel.netpulse.pro.monthly2, USD 0.99/month: speed in the Dynamic Island / Live Activity, the floating game HUD, the deep AI audit; it also removes ads. Everything else is free. The paywall (price, renewal terms, Terms and Privacy links, "Восстановить покупки") opens from "Настройки" -> PRO. StoreKit only.
 
-WIDGETS, LOCK SCREEN, CONTROL CENTER, LIVE ACTIVITY
-- Home Screen widgets (small, medium, large) and Lock Screen widgets (WidgetKit) show ping, loss and speed. Their "Обновить" button is an interactive widget button (AppIntent, runs in the widget extension without opening the app): one quick connectivity check (TCP connections to 1.1.1.1, 8.8.8.8 and 9.9.9.9 on port 443) and a short speed sample (about 6 seconds, a few tens of megabytes) against Cloudflare. While it runs, the widget shows a bright pulse line and "Измеряю…". The speed sample runs only when the user taps the button.
-- Control Center button "Проверить связь" (iOS 18 ControlWidget; can be assigned to the Action Button): the same quick connectivity check, no speed sample, the result is shown on the button.
-- Morning summary: an OPTIONAL local notification ("Настройки" -> "Каждый день", switch and time) with a short summary of yesterday's connectivity from the on-device log. It is off until the user turns it on; notification permission is requested only then. Nothing is uploaded.
-- Live Activity (Lock Screen and Dynamic Island, PRO) with an "Обновить" button (LiveActivityIntent: one fresh network measurement per tap).
-All of this works without location permission.
+WIDGETS, LOCK SCREEN, CONTROL CENTER
+- Home Screen and Lock Screen widgets (WidgetKit) show ping, loss and speed. Their "Обновить" button (interactive widget, AppIntent in the extension, app stays closed) runs ONLY when tapped: a connectivity check (TCP to 1.1.1.1, 8.8.8.8, 9.9.9.9:443) plus a short speed sample (about 6 s, tens of MB, Cloudflare); meanwhile the widget shows a pulse line and "Измеряю…".
+- Control Center button "Проверить связь" (iOS 18 ControlWidget, may be put on the Action Button): the connectivity check only.
+- Morning summary: OPTIONAL local notification ("Настройки" -> "Каждый день"), OFF by default; permission is asked only when turned on. Built from the on-device log.
+- Live Activity (PRO) with an "Обновить" button (LiveActivityIntent).
+None of this needs location permission.
 
 The app's interface is in Russian.

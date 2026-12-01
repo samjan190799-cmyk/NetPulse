@@ -57,6 +57,7 @@
     "unrestrictedWebAccess": false,
     "userGeneratedContent": false,
     "healthOrWellnessTopics": false,
-    "advertising": false
+    "advertising": true,
+    "socialMedia": false
   }
 }

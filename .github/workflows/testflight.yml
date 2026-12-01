@@ -35,7 +35,15 @@ jobs:
           ls /Applications/ | grep Xcode || true
           
           # Выбор Xcode 26+ (требуется Apple с 2026 года)
-          if [ -d "/Applications/Xcode_26.app" ]; then
+          # Берём самую новую из установленных версий: сборки Xcode 26.0.1 вылетали при запуске на iOS 27 beta
+          # (swift_task_dealloc при завершении любой задачи), а в раннере есть 26.1, 26.2 и 26.3
+          if [ -d "/Applications/Xcode_26.3.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_26.3.app
+          elif [ -d "/Applications/Xcode_26.2.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_26.2.app
+          elif [ -d "/Applications/Xcode_26.1.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_26.1.app
+          elif [ -d "/Applications/Xcode_26.app" ]; then
             sudo xcode-select -s /Applications/Xcode_26.app
           elif [ -d "/Applications/Xcode_26.0.app" ]; then
             sudo xcode-select -s /Applications/Xcode_26.0.app

@@ -52,6 +52,7 @@
 		A1000020AC1234560000002A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B1000020AC1234560000002A /* Assets.xcassets */; };
 		A10000F02C123456000000F0 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B10000F02C123456000000F0 /* PrivacyInfo.xcprivacy */; };
 		A20000F02C123456000000F1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B20000F02C123456000000F1 /* PrivacyInfo.xcprivacy */; };
+		A20000F52C123456000000F5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B20000F52C123456000000F5 /* Assets.xcassets */; };
 		A10000F12C123456000000F2 /* NPMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000F12C123456000000F2 /* NPMotion.swift */; };
 		A10000F22C123456000000F3 /* NPPulseViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000F22C123456000000F3 /* NPPulseViews.swift */; };
 		A54900002C12345600000049 /* MetricsReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B54900002C12345600000049 /* MetricsReporter.swift */; };
@@ -230,6 +231,7 @@
 		B1000020AC1234560000002A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B10000F02C123456000000F0 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B20000F02C123456000000F1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = NetPulseWidgets/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		B20000F52C123456000000F5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = NetPulseWidgets/Assets.xcassets; sourceTree = "<group>"; };
 		B10000F12C123456000000F2 /* NPMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utils/NPMotion.swift; sourceTree = "<group>"; };
 		B10000F22C123456000000F3 /* NPPulseViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/NPPulseViews.swift; sourceTree = "<group>"; };
 		B54900002C12345600000049 /* MetricsReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utils/MetricsReporter.swift; sourceTree = "<group>"; };
@@ -384,6 +386,7 @@
 				B20000052C12345600000005 /* NetPulseAttributes.swift */,
 				B20000032C12345600000003 /* Info.plist */,
 				B20000F02C123456000000F1 /* PrivacyInfo.xcprivacy */,
+				B20000F52C123456000000F5 /* Assets.xcassets */,
 			);
 			name = NetPulseWidgets;
 			sourceTree = "<group>";
@@ -711,6 +714,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A20000F02C123456000000F1 /* PrivacyInfo.xcprivacy in Resources */,
+				A20000F52C123456000000F5 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

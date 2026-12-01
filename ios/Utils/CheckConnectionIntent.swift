@@ -11,9 +11,20 @@
 import AppIntents
 import Foundation
 import UserNotifications
+import WidgetKit
 
 /// Сама проверка с записью итога: общая для всех способов запуска
 enum QuickCheckService {
+    /// Идентификатор кнопки в Пункте управления (общий для расширения виджетов и приложения)
+    static let controlKind = "com.samvel.netpulse.control.check"
+
+    /// Просит систему перерисовать кнопку в Пункте управления: цвет значка и подпись берутся из последней проверки
+    static func reloadControl() {
+        if #available(iOS 18.0, *) {
+            ControlCenter.shared.reloadControls(ofKind: controlKind)
+        }
+    }
+
     /// Снимок виджета после проверки: пинг, потери, тип сети и узлы берутся из проверки, а скорость, трафик и
     /// остальное остаются прежними (их знает только приложение)
     static func merged(_ result: QuickCheckResult, into old: NetPulseWidgetData) -> NetPulseWidgetData {
@@ -49,6 +60,8 @@ enum QuickCheckService {
         QuickCheckLog.shared.append(result.sample)
         let snapshot = merged(result, into: WidgetDataManager.shared.loadLatestSnapshot())
         WidgetDataManager.shared.saveSnapshot(snapshot, reloadTimelines: reloadWidgets)
+        // Итог уже записан: кнопка в Пункте управления сразу показывает его цветом и подписью
+        if reloadWidgets { reloadControl() }
         await MorningSummaryScheduler.reschedule(now: now)
         return result
     }
@@ -61,7 +74,8 @@ enum QuickCheckService {
         content.title = result.notificationTitle
         content.body = result.notificationBody
         content.sound = nil
-        content.interruptionLevel = .passive
+        // Человек сам нажал кнопку и ждёт ответа: баннер, а не тихая запись в списке уведомлений
+        content.interruptionLevel = .active
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
         let request = UNNotificationRequest(identifier: "netpulse.check.result", content: content, trigger: trigger)
         try? await UNUserNotificationCenter.current().add(request)
@@ -80,7 +94,7 @@ struct CheckConnectionIntent: AppIntent {
     }
 }
 
-/// Кнопка в Пункте управления: ответ приходит уведомлением и новыми числами в виджетах
+/// Кнопка в Пункте управления: ответ виден на самой кнопке (цвет значка и подпись), плюс баннер, если уведомления разрешены
 struct ControlCheckConnectionIntent: AppIntent {
     static let title: LocalizedStringResource = "Проверить связь"
     static let description = IntentDescription("Проверяет интернет и присылает итог уведомлением.")

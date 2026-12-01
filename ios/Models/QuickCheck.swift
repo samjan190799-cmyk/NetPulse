@@ -87,6 +87,36 @@ enum QuickCheckVerdict: String, Codable, Sendable, Equatable {
     }
 }
 
+// MARK: - Состояние кнопки в Пункте управления
+
+/// Что показывает кнопка «Проверить связь» в Пункте управления: итог последней проверки. Если замеров давно не было
+/// (или их не было совсем), вывода нет: кнопка нейтральная и подписана просто «Проверить связь».
+struct QuickCheckControlState: Sendable, Equatable, Hashable {
+    let verdict: QuickCheckVerdict?
+    let pingMs: Double?
+
+    /// Итог старше получаса уже не отражает связь
+    static let freshSeconds: TimeInterval = 30 * 60
+    static let idleLabel = "Проверить связь"
+
+    static func make(pingMs: Double?, lossPercent: Double, lastUpdated: Date, now: Date = Date()) -> QuickCheckControlState {
+        guard now.timeIntervalSince(lastUpdated) <= freshSeconds,
+              let verdict = QuickCheckVerdict.fromSnapshot(pingMs: pingMs, lossPercent: lossPercent) else {
+            return QuickCheckControlState(verdict: nil, pingMs: nil)
+        }
+        return QuickCheckControlState(verdict: verdict, pingMs: pingMs)
+    }
+
+    /// «Отлично · 24 мс» (виден на кнопке большого размера и на Action Button в подсказке); без пинга — одно слово
+    var label: String {
+        guard let verdict else { return Self.idleLabel }
+        if let pingMs, verdict != .offline {
+            return "\(verdict.title) · \(Int(pingMs.rounded())) мс"
+        }
+        return verdict.title
+    }
+}
+
 // MARK: - Итог проверки
 
 struct QuickCheckProbe: Sendable, Equatable {

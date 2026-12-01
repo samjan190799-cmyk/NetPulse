@@ -539,3 +539,37 @@ final class QuickCheckSnapshotTests: XCTestCase {
         XCTAssertEqual(QuickCheckVerdict.fromSnapshot(pingMs: merged.pingMs, lossPercent: merged.lossPercent), .offline)
     }
 }
+
+// MARK: - Кнопка в Пункте управления
+
+final class QuickCheckControlStateTests: XCTestCase {
+
+    func testFreshGoodResultShowsVerdictAndPing() {
+        let state = QuickCheckControlState.make(pingMs: 23.6, lossPercent: 0, lastUpdated: date(10, 12), now: date(10, 12))
+        XCTAssertEqual(state.verdict, .excellent)
+        XCTAssertEqual(state.label, "Отлично · 24 мс")
+    }
+
+    func testSlowAndOfflineLabels() {
+        let slow = QuickCheckControlState.make(pingMs: 220, lossPercent: 0, lastUpdated: date(10, 12), now: date(10, 12))
+        XCTAssertEqual(slow.verdict, .poor)
+        XCTAssertEqual(slow.label, "Плохо · 220 мс")
+
+        // Потери 100 %: пинга нет, показываем одно слово
+        let offline = QuickCheckControlState.make(pingMs: nil, lossPercent: 100, lastUpdated: date(10, 12), now: date(10, 12))
+        XCTAssertEqual(offline.verdict, .offline)
+        XCTAssertEqual(offline.label, "Нет связи")
+    }
+
+    func testStaleOrMissingResultIsNeutral() {
+        // Итог старше получаса не показываем: кнопка нейтральная
+        let stale = QuickCheckControlState.make(pingMs: 20, lossPercent: 0, lastUpdated: date(10, 11), now: date(10, 12))
+        XCTAssertNil(stale.verdict)
+        XCTAssertEqual(stale.label, QuickCheckControlState.idleLabel)
+
+        // Замеров не было совсем
+        let none = QuickCheckControlState.make(pingMs: nil, lossPercent: 0, lastUpdated: .distantPast, now: date(10, 12))
+        XCTAssertNil(none.verdict)
+        XCTAssertEqual(none.label, "Проверить связь")
+    }
+}

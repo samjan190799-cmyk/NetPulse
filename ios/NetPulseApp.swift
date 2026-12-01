@@ -53,12 +53,18 @@ struct NetPulseApp: App {
                     restoreLiveActivityIfNeeded()
                     runRequestedSpeedtest()
                     refreshMorningSummary()
+                    // Реклама Яндекса запускается, только когда приложение на экране (не при фоновом запуске) и
+                    // подписки PRO нет: подписчикам реклама и окно разрешения на отслеживание не показываются
+                    YandexAdManager.shared.start()
                 }
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .active {
                         restoreLiveActivityIfNeeded()
                         runRequestedSpeedtest()
                         refreshMorningSummary()
+                        YandexAdManager.shared.start()
+                        // Окно разрешения на отслеживание показывается только у активного приложения: повторяем запрос
+                        YandexAdManager.shared.requestTrackingAuthorization()
                     }
                 }
         }

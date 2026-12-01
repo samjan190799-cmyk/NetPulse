@@ -314,6 +314,15 @@ public struct SettingsView: View {
                     .accessibilityIdentifier("quickCheckTrace")
                 }
 
+                // 2. Рекламный блок Яндекса (показывается, только если реклама включена в этой сборке и подписки PRO нет)
+                if YandexAdManager.shared.canShowAds {
+                    Section(header: Label("Реклама", systemImage: "megaphone")) {
+                        YandexBannerView(contextTag: "Настройки")
+                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                            .listRowBackground(Color.clear)
+                    }
+                }
+
                 // 3. Статус и параметры опроса
                 Section(header: Label("Мониторинг сети", systemImage: "waveform.path.ecg")) {
                     HStack {

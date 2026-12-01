@@ -37,6 +37,10 @@ public struct LANScannerView: View {
                     // 1. Сводная карточка подсети и статус безопасности
                     subnetSummaryHeroCard
 
+                    // Рекламный баннер Яндекса (у подписчиков PRO его нет)
+                    YandexBannerView(contextTag: "Безопасность устройств")
+                        .padding(.horizontal)
+
                     // 3. Индикатор прогресса сканирования подсети
                     if isScanning {
                         scanProgressCard

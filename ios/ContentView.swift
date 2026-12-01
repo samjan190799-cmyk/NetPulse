@@ -81,6 +81,17 @@ public struct ContentView: View {
             }
             #endif
 
+            // Закрепленный рекламный баннер Яндекса над системным таб-баром (у подписчиков PRO его нет).
+            // На главном экране (карта) баннер стоит внутри нижней панели и ничего не перекрывает.
+            if selectedTab != 0 {
+                VStack(spacing: 0) {
+                    Spacer()
+                    YandexStickyBannerView()
+                        .padding(.bottom, 49) // Высота стандартного таб-бара iOS
+                }
+                .ignoresSafeArea(.keyboard)
+            }
+
             // Плавающий игровой HUD внутри приложения
             if viewModel.floatingHUDEnabled {
                 FloatingGameOverlayView(

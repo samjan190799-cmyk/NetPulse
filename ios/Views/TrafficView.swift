@@ -72,6 +72,10 @@ public struct TrafficView: View {
                     // 3. Главная сводная карточка расхода трафика
                     heroSummaryCard
 
+                    // Рекламный баннер Яндекса (у подписчиков PRO его нет)
+                    YandexBannerView(contextTag: "Трафик и безопасность")
+                        .padding(.horizontal)
+
                     // 5. 24-часовая тепловая карта сетевой активности (Traffic Heatmap)
                     trafficHeatmapSection
 

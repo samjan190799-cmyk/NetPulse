@@ -41,6 +41,9 @@ public struct DiagnosticsView: View {
                             }
                         )
 
+                        // Рекламный баннер Яндекса на видном месте (у подписчиков PRO его нет)
+                        YandexBannerView(contextTag: "Диагностика сети")
+
                         // 3. Pro-инструменты сети (DNS, Gaming Radar, Bufferbloat, LAN Scanner)
                         proUtilitiesHub
 

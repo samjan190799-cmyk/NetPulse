@@ -9,11 +9,6 @@ on:
         description: 'Маркетинговая версия (например: 1.0.0)'
         required: true
         default: '1.0.0'
-      tester_mode:
-        description: 'Тестовая сборка: в настройках появляется выключатель PRO (только для TestFlight, НЕ для отправки в App Store)'
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -175,7 +170,6 @@ jobs:
           # Значения из inputs передаются через окружение, а не подставляются в текст скрипта (защита от инъекции команд)
           VERSION_NAME: ${{ github.event.inputs.version_name }}
           BUILD_NUMBER: ${{ github.run_number }}
-          TESTER_MODE: ${{ github.event.inputs.tester_mode }}
         run: |
           set -euo pipefail
           if ! [[ "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
@@ -183,18 +177,9 @@ jobs:
             exit 1
           fi
 
-          # Тестовая сборка содержит выключатель PRO и не должна попасть в App Store. Чтобы её нельзя было случайно
-          # приложить к версии на проверке, ей запрещена версия 1.0 / 1.0.0: App Store Connect покажет такую сборку
-          # только среди сборок другой версии.
+          # Тестового режима PRO в выгружаемых сборках нет: выключатель существует только в отладочной сборке
+          # (симулятор), поэтому любая сборка из TestFlight совпадает с тем, что увидят пользователи App Store.
           EXTRA_FLAGS=()
-          if [ "$TESTER_MODE" = "true" ]; then
-            if [[ "$VERSION_NAME" == "1.0" || "$VERSION_NAME" == "1.0.0" ]]; then
-              echo "❌ Тестовую сборку нельзя выпускать под версией $VERSION_NAME (она на проверке в App Store). Укажите, например, 1.0.1."
-              exit 1
-            fi
-            echo "⚠️ ТЕСТОВАЯ СБОРКА: включён тестовый режим PRO (флаг NETPULSE_TESTER). В App Store не отправлять."
-            EXTRA_FLAGS+=('SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) NETPULSE_TESTER')
-          fi
 
           # Версия и номер сборки задаются настройками сборки для обоих таргетов (приложение и виджеты);
           # Info.plist читают их через $(MARKETING_VERSION) и $(CURRENT_PROJECT_VERSION).

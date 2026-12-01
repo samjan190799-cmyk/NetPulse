@@ -94,9 +94,16 @@ results stay on the device.
 
 ADVERTISING AND TRACKING
 
-The app contains no advertising, no third-party SDKs, no analytics and does not track users: it does not use the
-AppTrackingTransparency framework and does not request the App Tracking Transparency permission. The App Privacy
-answers are "Data Not Collected". The app has no account and no server.
+The app shows ads from the Yandex Advertising Network (Yandex Mobile Ads SDK) to users without a subscription: a small
+banner at the bottom of the screens and an interstitial after some speed tests. Subscribers of NetPulse PRO (see below)
+see no ads and no tracking prompt. The device location is NOT passed to the ad SDK (location tracking is switched off
+for it); location permission is requested only for the route recording described above.
+
+On the first launch the app shows the system App Tracking Transparency prompt once (it appears right after the
+app starts, before the first ad request). Ads also work if the user declines ("Ask App Not to Track"); they are just
+not personalised. The App Privacy answers in App Store Connect declare the data of the ad SDK: Device ID (linked, used
+for tracking), Product Interaction, Crash Data, Performance Data, Other Diagnostic Data and Other Data.
+The app has no account and no server.
 
 The AI audit runs entirely on the device: the app uses no external AI services and sends no measurements
 anywhere. The app has no microphone or speech-recognition features and asks for neither permission.
@@ -104,12 +111,14 @@ anywhere. The app has no microphone or speech-recognition features and asks for 
 SUBSCRIPTION (NetPulse PRO)
 
 NetPulse PRO is ONE auto-renewable subscription (group "NetPulse PRO", product com.samvel.netpulse.pro.monthly2,
-USD 0.99 per month). It unlocks exactly three features:
+USD 0.99 per month). It unlocks these features (the main three first):
 1. Speed in the Dynamic Island / Live Activity ("Настройки" tab -> "Dynamic Island", or the "Островок" button on the map).
 2. The floating game HUD inside the app ("Настройки" tab -> "Плавающий игровой оверлей (HUD)").
 3. The deep AI audit (the "AI-аудит" tile in the "Инструменты" tab: network health score, anomaly prediction, troubleshooting wizard,
    ISP complaint letter).
-Everything else is free: speed test, route recording and the network map, traffic accounting, DNS / bufferbloat /
+4. Also included: service availability check, speed-test history with charts, a PDF report for the ISP, the speed map during
+   route recording, network alerts and route export (GPX / map image).
+It also removes the ads. Everything else is free: speed test, route recording and the network map, traffic accounting, DNS / bufferbloat /
 LAN / gaming tools, the Home Screen widget, the quick AI verdict after a speed test.
 
 How to see the paywall: open the "Настройки" tab -> "NetPulse PRO" (or tap "Островок", or open the
@@ -132,15 +141,16 @@ The app's interface is in Russian.
 
 ## 2. Чек-лист перед отправкой на ревью
 
-1. **App Privacy.** В версии 1.0 нет ни рекламы, ни сторонних SDK, ни аналитики, поэтому ответ: «Данные не собираются», отслеживания нет (ни одного типа данных с пометкой «Используется для отслеживания»). Проверьте, что в App Store Connect → App Privacy именно так: раньше там были отмечены ID устройства, рекламные данные, взаимодействие с продуктом и примерная геолокация «для сторонней рекламы», что противоречит сборке без рекламы. Менять App Privacy может Account Holder или Admin.
-2. **Рекламы нет, есть подписка PRO.** Реклама Яндекса вместе с ATT удалена из сборки (запрос ATT приводил к отказу 2.1: окно не показывалось, потому что стояли демо-блоки). Подписка NetPulse PRO (1 USD в месяц) открывает остров, игровой HUD и глубокий AI-аудит. Подписку нужно создать в App Store Connect (группа «NetPulse PRO», продукт `com.samvel.netpulse.pro.monthly2`, цена 0.99 USD, локализация, скриншот окна подписки для проверки) и отправить на проверку вместе с версией: первая подписка проверяется только вместе с приложением. Если реклама вернётся, обновите App Privacy, политику конфиденциальности и этот файл до выхода версии.
-3. **Манифест приватности.** `PrivacyInfo.xcprivacy` лежит в приложении и в расширении виджетов: UserDefaults (CA92.1 и 1C8F.1 для общей группы приложений) и время загрузки системы (35F9.1, `kern.boottime` для счётчиков трафика). Сборка без отслеживания и без собираемых данных. Если добавите SDK или новые API из списка Apple, обновите манифест.
-4. **Виджеты.** В Notes можно ответить на вопрос рецензента о виджетах: они есть (см. выше, раздел WIDGETS AND LIVE ACTIVITY).
-5. **Политика конфиденциальности** (ссылка обязательна) должна упоминать запись маршрутов: что именно сохраняется (положение, качество сети, время), что всё хранится на устройстве, как удалить.
-6. **Проверка на устройстве перед отправкой:** значок геолокации в строке состояния во время записи; запись продолжается при заблокированном экране и в другом приложении; «Остановить и сохранить» сохраняет маршрут; в запросе разрешения видны все кнопки (в том числе «При использовании приложения»); «Удалить все» стирает маршруты.
-7. **Скриншоты для App Store:** карта с маршрутом (в развёрнутой панели кнопка «Показать пример маршрута» рисует демо-маршрут с пометкой «Пример · демо-данные» — в скриншоте для магазина лучше использовать настоящую запись).
-8. **Фоновая запись.** Фоновая геолокация включается только записью, которую начал сам пользователь. В «Настройки → Запись маршрута» есть тумблер «Записывать маршрут в фоне» (по умолчанию включён; выключенный — свёрнутое приложение не получает геолокацию и значок в строке состояния не появляется) и тумблер автоостановки: через 20 минут без движения маршрут сохраняется, запись останавливается.
+1. **App Privacy.** Приложение показывает рекламу Яндекса и запрашивает IDFA после разрешения пользователя, поэтому в App Store Connect → App Privacy должны быть заявлены шесть типов данных: ID устройства (связано с пользователем, для отслеживания; цели — сторонняя реклама, реклама разработчика, аналитика), взаимодействие с продуктом, данные о сбоях, данные о производительности, другие данные диагностики и другие данные (не связаны с пользователем, без отслеживания). Это уже сделано; `PrivacyInfo.xcprivacy` объявляет то же самое (`NSPrivacyTracking = true`). Геолокация рекламному SDK отключена в коде (`YandexAds.setLocationTracking(false)` в `YandexAdManager.start()`), маршруты остаются на устройстве. Менять App Privacy может Account Holder или Admin.
+2. **Реклама и подписка PRO.** Бесплатные пользователи видят рекламу Яндекса (баннер, межстраничную после замеров) и один раз после запуска системное окно ATT; подписчики PRO не видят ни рекламы, ни окна. Окно ATT показывается при первом запуске (раньше отказ 2.1 был из-за того, что в сборке для ревью реклама, а значит и окно, не включалась). В выпускной сборке работают боевые блоки РСЯ приложения 20229806 (`YandexAdConfig.live…`); владение приложением в кабинете РСЯ подтверждено, модерация пройдена. Подписка NetPulse PRO (0,99 USD в месяц) открывает остров, игровой HUD, глубокий AI-аудит и другие платные возможности. Подписку нужно создать в App Store Connect (группа «NetPulse PRO», продукт `com.samvel.netpulse.pro.monthly2`, цена 0.99 USD, локализация, скриншот окна подписки для проверки) и отправить на проверку вместе с версией: первая подписка проверяется только вместе с приложением.
+3. **Манифест приватности.** `PrivacyInfo.xcprivacy` лежит в приложении и в расширении виджетов: UserDefaults (CA92.1 и 1C8F.1 для общей группы приложений) и время загрузки системы (35F9.1, `kern.boottime` для счётчиков трафика). В манифесте приложения заявлены отслеживание и шесть типов данных рекламного SDK (как в App Privacy). Если добавите SDK или новые API из списка Apple, обновите манифест.
+4. **Показ рекламы в странах ЕС.** Окна согласия на персонализацию (CMP) в приложении нет, `YandexAds.setUserConsent` не вызывается: по документации Яндекса значение по умолчанию — «согласия нет». Если приложение будет доступно в странах ЕС, подумайте о форме согласия (модуль `YandexMobileAdsConsentManagement` в том же пакете) или ограничьте страны распространения.
+5. **Виджеты.** В Notes можно ответить на вопрос рецензента о виджетах: они есть (см. выше, раздел WIDGETS AND LIVE ACTIVITY).
+6. **Политика конфиденциальности** (ссылка обязательна) должна упоминать запись маршрутов: что именно сохраняется (положение, качество сети, время), что всё хранится на устройстве, как удалить.
+7. **Проверка на устройстве перед отправкой:** значок геолокации в строке состояния во время записи; запись продолжается при заблокированном экране и в другом приложении; «Остановить и сохранить» сохраняет маршрут; в запросе разрешения видны все кнопки (в том числе «При использовании приложения»); «Удалить все» стирает маршруты.
+8. **Скриншоты для App Store:** карта с маршрутом (в развёрнутой панели кнопка «Показать пример маршрута» рисует демо-маршрут с пометкой «Пример · демо-данные» — в скриншоте для магазина лучше использовать настоящую запись).
+9. **Фоновая запись.** Фоновая геолокация включается только записью, которую начал сам пользователь. В «Настройки → Запись маршрута» есть тумблер «Записывать маршрут в фоне» (по умолчанию включён; выключенный — свёрнутое приложение не получает геолокацию и значок в строке состояния не появляется) и тумблер автоостановки: через 20 минут без движения маршрут сохраняется, запись останавливается.
    **Запись после закрытия приложения** — отдельный тумблер «Продолжать запись после закрытия приложения» (по умолчанию выключен). Включённый, он просит доступ «Всегда» (текст запроса в `NSLocationAlwaysAndWhenInUseUsageDescription`) и, пока идёт запись, включает слежение за значительными перемещениями: iOS может запустить закрытое приложение, и запись продолжится в том же маршруте. Это единственное место, где нужен «Всегда»; без тумблера приложение его не просит. Рецензент может спросить, зачем «Всегда»: ответ уже есть в тексте Notes (только пока идёт запись, только по желанию пользователя, ничего другого при запуске не делается). Если Apple откажет именно из-за «Всегда», уберите тумблер и ключ `NSLocationAlwaysAndWhenInUseUsageDescription`, остальное можно оставить.
    **Режим экономии заряда** («Настройки», первый раздел, по умолчанию выключен) не добавляет сбора данных: он только ослабляет работу приложения. В описание для ревью его вносить не обязательно, но он упомянут в Notes.
-9. **Тест стабильности и системная фоновая задача.** На iOS 26 тест запускается как `BGContinuedProcessingTask` (идентификатор `com.samvel.netpulse.stability` записан в `BGTaskSchedulerPermittedIdentifiers` и регистрируется при запуске приложения; режим `processing` в `UIBackgroundModes` уже есть). Задача запрашивается только по кнопке «Начать тест», ход виден в системном окне, отменить можно оттуда: это обычная пользовательская долгая работа. Если Apple возразит, достаточно убрать запрос задачи (`ContinuedProcessingHost.begin`): тест продолжит работать в открытом приложении. Кнопка «Обновить» на острове (`LiveActivityIntent`) и режим «Поездка» новых разрешений не просят.
-10. **Если ревью отклонит запись маршрута** — убрать `location` из `UIBackgroundModes` и экран записи в магазинной сборке (функции в сборке просто не будет), а не прятать её. Остров продолжит обновляться, пока приложение открыто, и покажет «паузу» в фоне.
+10. **Тест стабильности и системная фоновая задача.** На iOS 26 тест запускается как `BGContinuedProcessingTask` (идентификатор `com.samvel.netpulse.stability` записан в `BGTaskSchedulerPermittedIdentifiers` и регистрируется при запуске приложения; режим `processing` в `UIBackgroundModes` уже есть). Задача запрашивается только по кнопке «Начать тест», ход виден в системном окне, отменить можно оттуда: это обычная пользовательская долгая работа. Если Apple возразит, достаточно убрать запрос задачи (`ContinuedProcessingHost.begin`): тест продолжит работать в открытом приложении. Кнопка «Обновить» на острове (`LiveActivityIntent`) и режим «Поездка» новых разрешений не просят.
+11. **Если ревью отклонит запись маршрута** — убрать `location` из `UIBackgroundModes` и экран записи в магазинной сборке (функции в сборке просто не будет), а не прятать её. Остров продолжит обновляться, пока приложение открыто, и покажет «паузу» в фоне.

@@ -1389,6 +1389,9 @@ public final class NetworkMonitorViewModel {
                     connection: SpeedHistoryEntry.label(for: self.systemInfo.connectionType)
                 ))
                 self.syncWidgetData(reloadTimelines: true)
+
+                // Межстраничная реклама Яндекса: раз в несколько замеров, если ролик уже загружен (подписчикам PRO не показывается)
+                YandexAdManager.shared.recordActionAndTriggerInterstitial()
             } catch {
                 print("⚠️ Ошибка Speedtest: \(error.localizedDescription)")
                 self.isSpeedtestRunning = false

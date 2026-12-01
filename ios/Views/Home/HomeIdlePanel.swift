@@ -153,6 +153,8 @@ struct HomeIdlePanel: View {
                     }
                 }
             }
+
+            YandexStickyBannerView()
         }
         .frame(maxWidth: .infinity)
         .background(HomePanelBackground())

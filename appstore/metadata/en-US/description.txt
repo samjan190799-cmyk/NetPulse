@@ -1,0 +1,38 @@
+KAP shows how your internet really performs: speed, latency (ping), jitter and packet loss in real time. It also remembers where along your route the network was good, weak or dropped.
+
+WHAT THE APP DOES
+
+• Speed and latency. Download and upload speed, ping to several servers, jitter (RFC 3550) and packet loss, all on one screen.
+
+• Network map. Tap "Record route" and walk or drive. The app colours your route by connection quality (good, fair, poor, no signal) and marks the places where the network dropped. Coloured coverage stripes stay on the map for all your earlier routes, and around the "you are here" dot you see the connection estimate right now.
+
+• Widgets. Speed, ping and loss are visible outside the app: on the Home Screen and the Lock Screen. The "Refresh" button in a widget checks the connection and measures speed with one tap, without opening the app; while it runs, the widget shows a pulsing line. Speed in the Dynamic Island is part of the PRO subscription.
+
+• One-tap connection check. A button in Control Center (iOS 18) and on the Action Button tells you in a couple of seconds whether your internet is fine.
+
+• Morning summary. A short notification about how your internet worked yesterday and when it let you down. You can turn it on in Settings.
+
+• Traffic. Data usage tracking, a limit for a chosen period and usage charts.
+
+• Tools. Live latency charts to several servers and route tracing, public DNS comparison, latency under load (bufferbloat), a scan for devices on your home Wi-Fi, latency to cloud regions for online gaming.
+
+• AI audit (PRO). A network health score from 0 to 100, a troubleshooting wizard and a ready-made message to your provider. Everything is calculated on your device; nothing is sent anywhere.
+
+• Reports. Export your data to CSV and JSON.
+
+KAP PRO
+Auto-renewing subscription: 0.99 USD per month (the price in your country is shown in the App Store). It includes:
+• speed in the Dynamic Island and on the Lock Screen;
+• game HUD: a floating panel with ping, jitter, loss and speed;
+• deep AI network audit.
+Everything else is free: speed test, network map, traffic tracking, tools and widgets. The free version shows ads from the Yandex Advertising Network; the PRO subscription turns them off. Payment is charged to your Apple ID account when you confirm the purchase. The subscription renews every month unless it is cancelled at least 24 hours before the end of the current period. You can manage and cancel it in your Apple ID settings.
+Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://github.com/samjan190799-cmyk/NetPulse/blob/appstore-assets/legal/privacy-policy-en.md
+
+PRIVACY
+Routes, measurements and history are stored only on your device. Location is used only to record a route, is switched on by your own button and is not passed to the ad network. The app has no account and no server of its own. Ads use the advertising identifier only if you allow it in the system prompt; you can opt out at any time in iOS settings.
+
+GOOD TO KNOW
+• Speed is measured through Cloudflare servers, so the result depends on your network at the moment of measurement.
+• The app has no mobile-operator coverage data: the map shows only what your phone measured where you have been.
+• The app's interface is in Russian.

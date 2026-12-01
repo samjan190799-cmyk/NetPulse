@@ -62,9 +62,5 @@
   },
   "nameByLocale": {
     "en-US": "KAP Speed and Ping"
-  },
-  "renameInOtherLocales": {
-    "from": "NetPulse",
-    "to": "KAP"
   }
 }

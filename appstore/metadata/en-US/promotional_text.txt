@@ -1,0 +1,1 @@
+Measure speed and ping, record your route and see on the map where the network was good, weak or dropped. Your routes and measurements stay on your device.

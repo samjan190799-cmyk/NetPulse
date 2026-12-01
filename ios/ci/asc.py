@@ -457,18 +457,6 @@ def prepare():
         }, {"name", "subtitle", "privacyPolicyUrl"})
     safe_step("Информация о приложении", step_info)
 
-    # Название для остальных языков карточки (nameByLocale в config.json)
-    def step_other_names():
-        names = cfg.get("nameByLocale") or {}
-        for loc in get_all(f"/v1/appInfos/{info_id}/appInfoLocalizations")[0]:
-            tag = loc["attributes"].get("locale")
-            if tag == locale or tag not in names:
-                continue
-            request("PATCH", f"/v1/appInfoLocalizations/{loc['id']}",
-                    body=payload("appInfoLocalizations", {"name": names[tag]}, id_=loc["id"]))
-            print(f"    [{tag}] название: {names[tag]}")
-    safe_step("Название (другие языки)", step_other_names)
-
     loc_id_holder = {}
 
     def step_version_text():
@@ -484,43 +472,28 @@ def prepare():
             }, {"description", "keywords", "promotionalText", "supportUrl", "marketingUrl", "whatsNew"})
     safe_step("Тексты версии", step_version_text)
 
-    # «Что нового» для остальных языков карточки (у версий после первой оно обязательно в каждом языке)
-    def step_other_whats_new():
-        for loc in get_all(f"/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations")[0]:
-            tag = loc["attributes"].get("locale")
-            if tag == locale:
-                continue
-            text = meta_text(f"metadata/{tag}/whats_new.txt")
-            if not text:
-                print(f"    [{tag}] нет metadata/{tag}/whats_new.txt — пропускаю")
-                continue
-            request("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}",
-                    body=payload("appStoreVersionLocalizations", {"whatsNew": text}, id_=loc["id"]))
-            print(f"    [{tag}] «Что нового» обновлено ({len(text)} симв.)")
-    safe_step("Что нового (другие языки)", step_other_whats_new)
-
-    # Старое название в описании других языков заменяется новым (renameInOtherLocales в config.json)
-    def step_rename_other_locales():
-        rename = cfg.get("renameInOtherLocales") or {}
-        old_name, new_name = rename.get("from"), rename.get("to")
-        if not old_name or not new_name:
-            return
-        for loc in get_all(f"/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations")[0]:
-            tag = loc["attributes"].get("locale")
-            if tag == locale:
-                continue
-            patch = {}
-            for key in ("description", "promotionalText"):
-                value = loc["attributes"].get(key) or ""
-                if old_name in value:
-                    patch[key] = value.replace(old_name, new_name)
-            if patch:
-                request("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}",
-                        body=payload("appStoreVersionLocalizations", patch, id_=loc["id"]))
-                print(f"    [{tag}] «{old_name}» → «{new_name}»: {', '.join(sorted(patch))}")
-            else:
-                print(f"    [{tag}] старого названия в тексте нет")
-    safe_step("Название в описании (другие языки)", step_rename_other_locales)
+    # Остальные языки карточки (каталоги metadata/<язык>): название, подзаголовок, описание, ключевые слова,
+    # рекламный текст, «что нового», ссылки на поддержку и политику. Язык, которого в карточке ещё нет, создаётся.
+    def step_other_locales():
+        names = cfg.get("nameByLocale") or {}
+        tags = sorted(d.name for d in (META / "metadata").iterdir() if d.is_dir() and d.name != locale)
+        for tag in tags:
+            upsert_localization(
+                "appInfoLocalizations", f"/v1/appInfos/{info_id}/appInfoLocalizations", "appInfos", info_id, tag, {
+                    "name": names.get(tag),
+                    "subtitle": meta_text(f"metadata/{tag}/subtitle.txt"),
+                    "privacyPolicyUrl": meta_text(f"metadata/{tag}/privacy_url.txt"),
+                }, {"name", "subtitle", "privacyPolicyUrl"})
+            upsert_localization(
+                "appStoreVersionLocalizations", f"/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations",
+                "appStoreVersions", version_id, tag, {
+                    "description": meta_text(f"metadata/{tag}/description.txt"),
+                    "keywords": meta_text(f"metadata/{tag}/keywords.txt"),
+                    "promotionalText": meta_text(f"metadata/{tag}/promotional_text.txt"),
+                    "supportUrl": meta_text(f"metadata/{tag}/support_url.txt"),
+                    "whatsNew": meta_text(f"metadata/{tag}/whats_new.txt"),
+                }, {"description", "keywords", "promotionalText", "supportUrl", "whatsNew"})
+    safe_step("Другие языки", step_other_locales)
 
     # 3. Основной язык — русский (если не получится, остаётся прежний, а тексты лежат в обоих языках)
     def step_primary():

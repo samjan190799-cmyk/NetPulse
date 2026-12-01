@@ -1,6 +1,6 @@
 name: "App Store Connect: карточка приложения"
 
-# СЛУЖЕБНАЯ ВЕТКА: расшифровка адресов из отчёта о вылете сборки 157 по сохранённым символам (dSYM). Ничего не выгружает.
+# СЛУЖЕБНАЯ ВЕТКА: расшифровка адресов из отчёта о вылете сборки 158 по сохранённым символам (dSYM). Ничего не выгружает.
 on:
   workflow_dispatch:
     inputs:
@@ -23,12 +23,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: "Скачать символы сборки 157 и расшифровать адреса"
+      - name: "Скачать символы сборки 158 и расшифровать адреса"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15520080555/zip > d.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15525240072/zip > d.zip
           mkdir out && unzip -q d.zip -d out
           DW=$(find out -path '*DWARF*' -name NetPulse | head -1)
           echo "файл символов: $DW"
@@ -36,18 +36,14 @@ jobs:
           SYM=$(which llvm-symbolizer || ls /usr/lib/llvm-*/bin/llvm-symbolizer | tail -1)
           DUMP=$(which llvm-dwarfdump || ls /usr/lib/llvm-*/bin/llvm-dwarfdump | tail -1)
           OBJ=$(which llvm-objdump || ls /usr/lib/llvm-*/bin/llvm-objdump | tail -1)
-          echo "=== UUID (в отчёте 81fd1cc8-3d93-3541-a175-2eef2694aeb7)"
+          echo "=== UUID (в отчёте 8583835a-8e90-3b66-993e-5b0ba1515c72)"
           "$DUMP" --uuid "$DW"
           echo "=== начало сегмента __TEXT"
           "$OBJ" --macho --private-headers "$DW" 2>/dev/null | grep -A3 "segname __TEXT" | head -5 || true
           echo "=== Адреса из отчёта (смещение в образе NetPulse)"
-          for off in 779432 290224 246160 20092 23188 59352; do
+          for off in 67012 2427016 2422936 321116 260696 19680 22620; do
             addr=$(printf '0x%x' $((0x100000000 + off)))
             echo "--- смещение $off ($addr)"
             "$SYM" --obj="$DW" --demangle --functions=linkage --inlining --basenames "$addr" || true
           done
-          echo "=== Соседние адреса падающего потока (смещение 59352, шаг 4)"
-          for d in -16 -12 -8 -4 0 4 8; do
-            addr=$(printf '0x%x' $((0x100000000 + 59352 + d)))
-            "$SYM" --obj="$DW" --demangle --functions=linkage --basenames "$addr" | head -2 | tr '\n' ' '; echo
-          done
+          

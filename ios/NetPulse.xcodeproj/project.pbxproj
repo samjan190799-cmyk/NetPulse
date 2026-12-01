@@ -57,6 +57,8 @@
 		A20000F72C123456000000F7 /* SpeedtestResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000072C12345600000007 /* SpeedtestResult.swift */; };
 		A10000F12C123456000000F2 /* NPMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000F12C123456000000F2 /* NPMotion.swift */; };
 		A10000F22C123456000000F3 /* NPPulseViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000F22C123456000000F3 /* NPPulseViews.swift */; };
+		A10003102C12345600000310 /* ECGShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10003102C12345600000310 /* ECGShape.swift */; };
+		A20003112C12345600000311 /* ECGShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10003102C12345600000310 /* ECGShape.swift */; };
 		A54900002C12345600000049 /* MetricsReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B54900002C12345600000049 /* MetricsReporter.swift */; };
 		A54800002C12345600000048 /* PerformanceMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B54800002C12345600000048 /* PerformanceMonitor.swift */; };
 		A54700002C12345600000047 /* SpeedTestIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B54700002C12345600000047 /* SpeedTestIntent.swift */; };
@@ -242,6 +244,7 @@
 		B20000F52C123456000000F5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = NetPulseWidgets/Assets.xcassets; sourceTree = "<group>"; };
 		B10000F12C123456000000F2 /* NPMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utils/NPMotion.swift; sourceTree = "<group>"; };
 		B10000F22C123456000000F3 /* NPPulseViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/NPPulseViews.swift; sourceTree = "<group>"; };
+		B10003102C12345600000310 /* ECGShape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/ECGShape.swift; sourceTree = "<group>"; };
 		B54900002C12345600000049 /* MetricsReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utils/MetricsReporter.swift; sourceTree = "<group>"; };
 		B54800002C12345600000048 /* PerformanceMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utils/PerformanceMonitor.swift; sourceTree = "<group>"; };
 		B54700002C12345600000047 /* SpeedTestIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utils/SpeedTestIntent.swift; sourceTree = "<group>"; };
@@ -507,6 +510,7 @@
 				B10000232C1234560000002D /* NetworkCapabilityCardView.swift */,
 				B10000272C12345600000031 /* NetPulseLiveActivityWidget.swift */,
 				B10000F22C123456000000F3 /* NPPulseViews.swift */,
+				B10003102C12345600000310 /* ECGShape.swift */,
 				B10000282C12345600000032 /* FloatingGameOverlayView.swift */,
 				B100009C2C1234560000009C /* NetworkGlossarySheetView.swift */,
 				B10000E42C123456000000E4 /* YandexBannerSlot.swift */,
@@ -825,6 +829,7 @@
 				A10000D12C123456000000D1 /* IslandDiagnostics.swift in Sources */,
 				A10000F12C123456000000F2 /* NPMotion.swift in Sources */,
 				A10000F22C123456000000F3 /* NPPulseViews.swift in Sources */,
+				A10003102C12345600000310 /* ECGShape.swift in Sources */,
 				A54900002C12345600000049 /* MetricsReporter.swift in Sources */,
 				A54800002C12345600000048 /* PerformanceMonitor.swift in Sources */,
 				A54700002C12345600000047 /* SpeedTestIntent.swift in Sources */,
@@ -891,6 +896,7 @@
 				A200030B2C1234560000030B /* NetPulseControlWidget.swift in Sources */,
 				A20000F62C123456000000F6 /* SpeedtestEngine.swift in Sources */,
 				A20000F72C123456000000F7 /* SpeedtestResult.swift in Sources */,
+				A20003112C12345600000311 /* ECGShape.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

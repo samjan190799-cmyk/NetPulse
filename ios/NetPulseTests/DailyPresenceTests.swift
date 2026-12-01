@@ -589,19 +589,25 @@ final class QuickCheckSnapshotTests: XCTestCase {
         XCTAssertEqual(merged.downloadSpeedMbps, 60)
         XCTAssertEqual(merged.uploadSpeedMbps, 0)
     }
+}
 
-    func testSpeedTestIsAllowedOnlyOnPlainWiFiOrCable() {
-        func info(_ label: String, expensive: Bool = false, constrained: Bool = false) -> QuickCheckPathInfo {
-            QuickCheckPathInfo(label: label, isExpensive: expensive, isConstrained: constrained)
-        }
-        XCTAssertTrue(info("Wi-Fi").allowsSpeedTest)
-        XCTAssertTrue(info("Ethernet").allowsSpeedTest)
-        // Мобильная сеть, раздача с телефона, экономия данных, нет сети и неизвестное подключение — без замера
-        XCTAssertFalse(info("Мобильная сеть", expensive: true).allowsSpeedTest)
-        XCTAssertFalse(info("Wi-Fi", expensive: true).allowsSpeedTest)
-        XCTAssertFalse(info("Wi-Fi", constrained: true).allowsSpeedTest)
-        XCTAssertFalse(info("Нет сети").allowsSpeedTest)
-        XCTAssertFalse(QuickCheckPathInfo.unknown.allowsSpeedTest)
+// MARK: - Метка «идёт обновление» для виджетов
+
+final class WidgetRefreshStateTests: XCTestCase {
+
+    func testRefreshIsActiveOnlyInsideTheWindow() {
+        let start = date(10, 12)
+        XCTAssertTrue(WidgetRefreshState.isActive(startedAt: start, now: start))
+        XCTAssertTrue(WidgetRefreshState.isActive(startedAt: start, now: start.addingTimeInterval(WidgetRefreshState.window - 1)))
+        // Обновление оборвала система: метка забыта, виджет не застревает на «Измеряю…»
+        XCTAssertFalse(WidgetRefreshState.isActive(startedAt: start, now: start.addingTimeInterval(WidgetRefreshState.window)))
+        XCTAssertFalse(WidgetRefreshState.isActive(startedAt: start, now: start.addingTimeInterval(3_600)))
+    }
+
+    func testNoMarkOrMarkFromTheFutureIsNotRefreshing() {
+        let now = date(10, 12)
+        XCTAssertFalse(WidgetRefreshState.isActive(startedAt: nil, now: now))
+        XCTAssertFalse(WidgetRefreshState.isActive(startedAt: now.addingTimeInterval(60), now: now))
     }
 }
 

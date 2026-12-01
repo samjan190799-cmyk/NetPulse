@@ -12,10 +12,13 @@ import WidgetKit
 public struct NetPulseWidgetEntry: TimelineEntry {
     public let date: Date
     public let data: NetPulseWidgetData
+    /// Идёт обновление по кнопке «Обновить»: линия пульса яркая, вместо вывода стоит «Измеряю…»
+    public let isRefreshing: Bool
 
-    public init(date: Date, data: NetPulseWidgetData) {
+    public init(date: Date, data: NetPulseWidgetData, isRefreshing: Bool = false) {
         self.date = date
         self.data = data
+        self.isRefreshing = isRefreshing
     }
 }
 
@@ -30,7 +33,8 @@ public struct NetPulseWidgetProvider: TimelineProvider {
     public func getSnapshot(in context: Context, completion: @escaping @Sendable (NetPulseWidgetEntry) -> Void) {
         // Демонстрационные значения — только в галерее виджетов; в остальных случаях показываем реальные данные
         let snapshotData = context.isPreview ? NetPulseWidgetData.placeholder : WidgetDataManager.shared.loadLatestSnapshot()
-        let entry = NetPulseWidgetEntry(date: Date(), data: snapshotData)
+        let refreshing = !context.isPreview && WidgetDataManager.shared.isRefreshing()
+        let entry = NetPulseWidgetEntry(date: Date(), data: snapshotData, isRefreshing: refreshing)
         completion(entry)
     }
 
@@ -38,19 +42,28 @@ public struct NetPulseWidgetProvider: TimelineProvider {
         let isPreview = context.isPreview
         Task {
             var currentData = WidgetDataManager.shared.loadLatestSnapshot()
+            let refreshing = !isPreview && WidgetDataManager.shared.isRefreshing()
             // Закрытое приложение сеть не опрашивает, и данные «замерзают». Тогда виджет сам делает быструю проверку
             // (пару секунд) и пишет итог в общий журнал: виджет остаётся живым, а утренняя сводка — точной.
-            // Перезагрузку виджетов отсюда просить нельзя: обновление запускало бы само себя.
-            if !isPreview && currentData.isStale {
+            // Перезагрузку виджетов отсюда просить нельзя: обновление запускало бы само себя. Пока идёт обновление
+            // по кнопке, свою проверку не затеваем: её делает сама кнопка.
+            if !isPreview && currentData.isStale && !refreshing {
                 await QuickCheckService.runAndRecord(reloadWidgets: false)
                 currentData = WidgetDataManager.shared.loadLatestSnapshot()
             }
             let currentDate = Date()
-            let entry = NetPulseWidgetEntry(date: currentDate, data: currentData)
+            var entries = [NetPulseWidgetEntry(date: currentDate, data: currentData, isRefreshing: refreshing)]
+            if refreshing {
+                // Если обновление оборвала система, виджет сам вернётся к обычному виду, а не застрянет на «Измеряю…»
+                entries.append(NetPulseWidgetEntry(
+                    date: currentDate.addingTimeInterval(WidgetRefreshState.window),
+                    data: currentData
+                ))
+            }
 
             // Обновление таймлайна каждые 15 минут
             let nextUpdate = Calendar.current.date(byAdding: .minute, value: 15, to: currentDate) ?? currentDate.addingTimeInterval(900)
-            completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
+            completion(Timeline(entries: entries, policy: .after(nextUpdate)))
         }
     }
 }
@@ -98,6 +111,50 @@ private struct CheckButton: View {
     }
 }
 
+/// Линия-кардиограмма из приложения («пульс сети»): цвет — вывод о связи, размах — качество. Виджет не умеет
+/// рисовать бегущую анимацию сам, поэтому «идёт процесс» показан двумя способами: пока идёт обновление, линия
+/// яркая, толстая и со свечением, а вся картинка дышит (`invalidatableContent` на самом виджете).
+private struct WidgetPulseLine: View {
+    let data: NetPulseWidgetData
+    var isBusy = false
+
+    /// Цвет и размах ударов по выводу; без связи линия ровная
+    private var look: (color: Color, amplitude: Double) {
+        switch verdict(of: data) {
+        case .excellent: return (.green, 1.0)
+        case .good: return (.orange, 0.8)
+        case .poor: return (.red, 0.55)
+        case .offline: return (.red, 0.02)
+        case nil: return (.gray, 0.45)
+        }
+    }
+
+    var body: some View {
+        let color = look.color
+        // Пока идёт замер, линия живая даже без связи: человеку важно видеть, что процесс идёт
+        let amplitude = isBusy ? 1.0 : look.amplitude
+        ECGShape(cycles: 2.5, phase: 0.08, amplitude: amplitude)
+            .stroke(
+                color.opacity(isBusy ? 1.0 : 0.7),
+                style: StrokeStyle(lineWidth: isBusy ? 3 : 2, lineCap: .round, lineJoin: .round)
+            )
+            .shadow(color: color.opacity(isBusy ? 0.9 : 0.45), radius: isBusy ? 5 : 3)
+            .mask(
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black, location: 0.15),
+                        .init(color: .black, location: 0.85),
+                        .init(color: .clear, location: 1)
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
+            .accessibilityHidden(true)
+    }
+}
+
 /// Значок типа подключения (раньше всегда рисовался Wi-Fi, даже в мобильной сети и без сети)
 private func connectionIcon(_ type: String) -> String {
     if type.contains("Wi-Fi") { return "wifi" }
@@ -116,21 +173,23 @@ public struct NetPulseWidgetEntryView: View {
         Group {
             switch family {
             case .systemSmall:
-                SmallWidgetView(data: entry.data)
+                SmallWidgetView(data: entry.data, isRefreshing: entry.isRefreshing)
             case .systemMedium:
-                MediumWidgetView(data: entry.data)
+                MediumWidgetView(data: entry.data, isRefreshing: entry.isRefreshing)
             case .systemLarge:
-                LargeWidgetView(data: entry.data)
+                LargeWidgetView(data: entry.data, isRefreshing: entry.isRefreshing)
             case .accessoryCircular:
                 AccessoryCircularView(data: entry.data)
             case .accessoryRectangular:
-                AccessoryRectangularView(data: entry.data)
+                AccessoryRectangularView(data: entry.data, isRefreshing: entry.isRefreshing)
             case .accessoryInline:
                 AccessoryInlineView(data: entry.data)
             default:
-                SmallWidgetView(data: entry.data)
+                SmallWidgetView(data: entry.data, isRefreshing: entry.isRefreshing)
             }
         }
+        // После нажатия «Обновить» система сама заставляет содержимое «дышать», пока идёт обновление
+        .invalidatableContent()
         .containerBackground(for: .widget) {
             if family == .accessoryCircular || family == .accessoryRectangular || family == .accessoryInline {
                 Color.clear
@@ -152,6 +211,7 @@ public struct NetPulseWidgetEntryView: View {
 
 private struct SmallWidgetView: View {
     let data: NetPulseWidgetData
+    var isRefreshing = false
 
     // Нет свежего пинга — серый индикатор, а не «зелёный, всё хорошо»
     private var statusColor: Color {
@@ -194,9 +254,9 @@ private struct SmallWidgetView: View {
                         .fill(statusColor)
                         .frame(width: 6, height: 6)
                         .shadow(color: statusColor.opacity(0.6), radius: 3)
-                    Text(verdict(of: data)?.title.uppercased() ?? "НЕТ ДАННЫХ")
+                    Text(isRefreshing ? "ИЗМЕРЯЮ…" : (verdict(of: data)?.title.uppercased() ?? "НЕТ ДАННЫХ"))
                         .font(.system(size: 8, weight: .heavy))
-                        .foregroundStyle(statusColor)
+                        .foregroundStyle(isRefreshing ? Color.cyan : statusColor)
                         .lineLimit(1)
                 }
 
@@ -204,12 +264,19 @@ private struct SmallWidgetView: View {
                     Text(data.pingValueText)
                         .font(.system(size: 30, weight: .heavy, design: .rounded))
                         .monospacedDigit()
+                        .contentTransition(.numericText())
                         .foregroundStyle(.white)
 
                     Text("мс")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(.white.opacity(0.6))
                 }
+            }
+            // Линия пульса идёт за цифрами, как на главном экране приложения
+            .background {
+                WidgetPulseLine(data: data, isBusy: isRefreshing)
+                    .frame(height: 46)
+                    .opacity(isRefreshing ? 1 : 0.5)
             }
 
             Spacer()
@@ -277,6 +344,7 @@ private struct SmallWidgetView: View {
 
 private struct MediumWidgetView: View {
     let data: NetPulseWidgetData
+    var isRefreshing = false
 
     private var formattedTrafficMB: String {
         let mb = Double(data.todayTrafficBytes) / 1_048_576.0
@@ -294,13 +362,10 @@ private struct MediumWidgetView: View {
                     Image(systemName: "speedometer")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(.cyan)
-                    Text("СКОРОСТЬ")
+                    Text(isRefreshing ? "ИЗМЕРЯЮ…" : "СКОРОСТЬ")
                         .font(.system(size: 10, weight: .heavy))
-                        .foregroundStyle(.white.opacity(0.6))
+                        .foregroundStyle(isRefreshing ? Color.cyan : Color.white.opacity(0.6))
                         .tracking(0.5)
-                    Spacer(minLength: 0)
-                    // «Обновить» пересчитывает связь и скорость, не открывая приложение
-                    CheckButton(size: 9)
                 }
 
                 HStack(spacing: 12) {
@@ -351,6 +416,12 @@ private struct MediumWidgetView: View {
                         .foregroundStyle(verdictColor(verdict(of: data)))
                     CheckButton(size: 9)
                 }
+            }
+            // Линия пульса за столбцом скорости
+            .background {
+                WidgetPulseLine(data: data, isBusy: isRefreshing)
+                    .frame(height: 50)
+                    .opacity(isRefreshing ? 0.9 : 0.35)
             }
 
             Divider()
@@ -409,6 +480,7 @@ private struct MediumWidgetView: View {
 
 private struct LargeWidgetView: View {
     let data: NetPulseWidgetData
+    var isRefreshing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -423,9 +495,9 @@ private struct LargeWidgetView: View {
                             .font(.system(size: 14, weight: .heavy, design: .rounded))
                             .foregroundStyle(.white)
                     }
-                    Text(data.ispName)
+                    Text(isRefreshing ? "Измеряю связь и скорость…" : data.ispName)
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.6))
+                        .foregroundStyle(isRefreshing ? Color.cyan : Color.white.opacity(0.6))
                         .lineLimit(1)
                 }
 
@@ -447,6 +519,11 @@ private struct LargeWidgetView: View {
 
                 CheckButton(size: 12)
             }
+
+            // Линия пульса, как на главном экране приложения: яркая, пока идёт замер
+            WidgetPulseLine(data: data, isBusy: isRefreshing)
+                .frame(height: 38)
+                .opacity(isRefreshing ? 1 : 0.7)
 
             // Метрики качества в 4 ячейках
             HStack(spacing: 8) {
@@ -566,8 +643,9 @@ private struct AccessoryCircularView: View {
 
 private struct AccessoryRectangularView: View {
     let data: NetPulseWidgetData
+    var isRefreshing = false
 
-    /// Скорость показываем, только если её измеряли (быстрая проверка её не считает, там остаются прежние числа)
+    /// Скорость показываем, только если её уже измеряли (в приложении или кнопкой «Обновить»)
     private var hasSpeed: Bool {
         data.downloadSpeedMbps > 0 || data.uploadSpeedMbps > 0
     }
@@ -578,7 +656,7 @@ private struct AccessoryRectangularView: View {
                 HStack(spacing: 4) {
                     Image(systemName: verdict(of: data)?.symbolName ?? "bolt.fill")
                         .font(.system(size: 11, weight: .bold))
-                    Text("KAP · \(verdict(of: data)?.title ?? data.connectionType)")
+                    Text(isRefreshing ? "KAP · измеряю…" : "KAP · \(verdict(of: data)?.title ?? data.connectionType)")
                         .font(.system(size: 12, weight: .bold))
                         .lineLimit(1)
                 }
@@ -598,8 +676,14 @@ private struct AccessoryRectangularView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Тонкая линия пульса за текстом: ярче, пока идёт замер
+            .background {
+                WidgetPulseLine(data: data, isBusy: isRefreshing)
+                    .frame(height: 28)
+                    .opacity(isRefreshing ? 0.8 : 0.3)
+            }
 
-            // Быстрая проверка связи одним касанием, приложение не открывается
+            // «Обновить»: проверка связи и замер скорости одним касанием, приложение не открывается
             Button(intent: WidgetCheckConnectionIntent()) {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 12, weight: .bold))

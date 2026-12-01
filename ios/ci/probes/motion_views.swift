@@ -1,7 +1,7 @@
 import SwiftUI
 
 // Движение: новые модификаторы и экраны проверяются вместе с темой оформления
-// PROBE_WITH="Utils/NPMotion.swift Views/Components/NPPulseViews.swift Utils/NetPulseTheme.swift"
+// PROBE_WITH="Utils/NPMotion.swift Views/Components/ECGShape.swift Views/Components/NPPulseViews.swift Utils/NetPulseTheme.swift"
 struct ProbeMotion: View {
     var body: some View {
         VStack(spacing: 12) {

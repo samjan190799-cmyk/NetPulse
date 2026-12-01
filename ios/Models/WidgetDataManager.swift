@@ -153,6 +153,19 @@ public struct NetPulseWidgetData: Codable, Sendable {
     }
 }
 
+/// Идёт ли сейчас обновление по кнопке в виджете. Метка времени живёт в общем хранилище: виджет по ней рисует
+/// «идёт замер» (яркая пульсирующая линия), а если обновление оборвала система, метка сама устаревает.
+public enum WidgetRefreshState {
+    /// Дольше обновление не длится (проверка связи и замер скорости около десяти секунд): позже метка считается забытой
+    public static let window: TimeInterval = 25
+
+    public static func isActive(startedAt: Date?, now: Date = Date()) -> Bool {
+        guard let startedAt else { return false }
+        let elapsed = now.timeIntervalSince(startedAt)
+        return elapsed >= 0 && elapsed < window
+    }
+}
+
 /// Менеджер обмена данными между приложением и расширением виджетов через App Group
 public final class WidgetDataManager: @unchecked Sendable {
     public static let shared = WidgetDataManager()
@@ -161,6 +174,7 @@ public final class WidgetDataManager: @unchecked Sendable {
     /// (group.com.samjan.netpulse) была остатком прежнего названия и требовала регистрации в аккаунте разработчика.
     private let appGroupSuite = "group.com.samvel.netpulse"
     private let dataKey = "netpulse_widget_shared_snapshot_v1"
+    private let refreshKey = "netpulse_widget_refresh_started_v1"
     private let lock = NSLock()
 
     private var sharedContainerFileURLs: [URL] {
@@ -204,6 +218,28 @@ public final class WidgetDataManager: @unchecked Sendable {
             WidgetCenter.shared.reloadAllTimelines()
         }
         #endif
+    }
+
+    /// Обновление по кнопке началось: ставит метку и просит виджеты перерисоваться с яркой пульсирующей линией
+    public func markRefreshStarted(at date: Date = Date()) {
+        if let shared = UserDefaults(suiteName: appGroupSuite) {
+            shared.set(date.timeIntervalSince1970, forKey: refreshKey)
+        }
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
+    }
+
+    /// Обновление закончилось: метка снимается без перерисовки (следом идёт запись итога, она перерисует виджеты)
+    public func clearRefreshMark() {
+        UserDefaults(suiteName: appGroupSuite)?.removeObject(forKey: refreshKey)
+    }
+
+    /// Идёт ли обновление по кнопке прямо сейчас
+    public func isRefreshing(now: Date = Date()) -> Bool {
+        guard let shared = UserDefaults(suiteName: appGroupSuite),
+              let raw = shared.object(forKey: refreshKey) as? Double else { return false }
+        return WidgetRefreshState.isActive(startedAt: Date(timeIntervalSince1970: raw), now: now)
     }
 
     /// Загрузка последнего сохраненного снимка данных с каскадным поиском (файл контейнера -> UserDefaults -> пустой снимок)

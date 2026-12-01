@@ -40,9 +40,6 @@ public struct GamingRadarView: View {
                     // 2. Карточка лучшего сервера для матча (Matchmaking Advisor)
                     bestServerHeroCard
 
-                    // Рекламный баннер Яндекса (у подписчиков PRO его нет)
-                    YandexBannerView(contextTag: "Гейминг")
-                        .padding(.horizontal)
 
                     // 4. Список дата-центров выбранной игры
                     clustersListSection

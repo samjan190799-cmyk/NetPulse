@@ -118,7 +118,6 @@
 		A10000E32C123456000000E3 /* YandexAdManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000E32C123456000000E3 /* YandexAdManager.swift */; };
 		A10000E42C123456000000E4 /* YandexBannerSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000E42C123456000000E4 /* YandexBannerSlot.swift */; };
 		A10000E52C123456000000E5 /* YandexStickyBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000E52C123456000000E5 /* YandexStickyBannerView.swift */; };
-		A10000E62C123456000000E6 /* YandexBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000E62C123456000000E6 /* YandexBannerView.swift */; };
 		A30000092C12345600000009 /* AdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000092C12345600000009 /* AdTests.swift */; };
 		A10000E72C123456000000E7 /* YandexMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = E40000022C12345600000002 /* YandexMobileAds */; };
 		A40000022C12345600000002 /* AppStoreScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000022C12345600000002 /* AppStoreScreenshotTests.swift */; };
@@ -308,7 +307,6 @@
 		B10000E32C123456000000E3 /* YandexAdManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utils/YandexAdManager.swift; sourceTree = "<group>"; };
 		B10000E42C123456000000E4 /* YandexBannerSlot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/YandexBannerSlot.swift; sourceTree = "<group>"; };
 		B10000E52C123456000000E5 /* YandexStickyBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/YandexStickyBannerView.swift; sourceTree = "<group>"; };
-		B10000E62C123456000000E6 /* YandexBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/YandexBannerView.swift; sourceTree = "<group>"; };
 		B30000092C12345600000009 /* AdTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetPulseTests/AdTests.swift; sourceTree = "<group>"; };
 		B40000022C12345600000002 /* AppStoreScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetPulseUITests/AppStoreScreenshotTests.swift; sourceTree = "<group>"; };
 		B10000E82C123456000000E8 /* AppLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utils/AppLinks.swift; sourceTree = "<group>"; };
@@ -511,7 +509,6 @@
 				B100009C2C1234560000009C /* NetworkGlossarySheetView.swift */,
 				B10000E42C123456000000E4 /* YandexBannerSlot.swift */,
 				B10000E52C123456000000E5 /* YandexStickyBannerView.swift */,
-				B10000E62C123456000000E6 /* YandexBannerView.swift */,
 			);
 			name = Components;
 			sourceTree = "<group>";
@@ -857,7 +854,6 @@
 				A10000E32C123456000000E3 /* YandexAdManager.swift in Sources */,
 				A10000E42C123456000000E4 /* YandexBannerSlot.swift in Sources */,
 				A10000E52C123456000000E5 /* YandexStickyBannerView.swift in Sources */,
-				A10000E62C123456000000E6 /* YandexBannerView.swift in Sources */,
 				A10000E82C123456000000E8 /* AppLinks.swift in Sources */,
 				A10000E92C123456000000E9 /* AlertSound.swift in Sources */,
 				A10000EA2C123456000000EA /* ZoneModels.swift in Sources */,

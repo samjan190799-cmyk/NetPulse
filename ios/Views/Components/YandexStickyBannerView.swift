@@ -7,18 +7,26 @@
 
 import SwiftUI
 
-/// Закреплённый баннер Яндекса над системным таб-баром (на главном экране — внутри нижней панели).
-/// Пока объявления нет, не занимает места; крестик скрывает баннер до следующего открытия экрана.
+/// Единственный рекламный баннер на экране: закреплён над системным таб-баром (на главном экране — внутри нижней
+/// панели). Пока объявления нет, места не занимает. Своей кнопки «скрыть» у баннера нет: крестик рядом с рекламой
+/// путают с кнопкой закрытия самого объявления и нажимают по ошибке. Рекламу отключает подписка PRO.
 @MainActor
 struct YandexStickyBannerView: View {
-    private let manager = YandexAdManager.shared
-    @State private var isLoaded = false
-    @State private var isClosedTemporarily = false
+    /// Высота баннера 320×50 вместе с тонкой разделительной линией сверху
+    static let height: CGFloat = YandexAdConfig.bannerHeight + 1
 
-    init() {}
+    private let manager = YandexAdManager.shared
+    private let reservesSpace: Bool
+    @State private var isLoaded = false
+
+    /// `reservesSpace`: баннер стоит поверх экрана вкладки (не в панели), поэтому экраны вкладок на его высоту
+    /// сдвигают своё содержимое (см. `reservesStickyBannerSpace`), иначе баннер закрывал бы низ списка
+    init(reservesSpace: Bool = false) {
+        self.reservesSpace = reservesSpace
+    }
 
     var body: some View {
-        if manager.canShowAds && !isClosedTemporarily {
+        if manager.canShowAds {
             VStack(spacing: 0) {
                 if isLoaded {
                     // Тонкая разделительная световая линия
@@ -27,44 +35,55 @@ struct YandexStickyBannerView: View {
                         .frame(height: 1)
                 }
 
-                ZStack {
-                    YandexBannerSlot(isLoaded: $isLoaded)
-
-                    if isLoaded {
-                        HStack {
-                            Spacer()
-                            closeButton
+                YandexBannerSlot(isLoaded: $isLoaded)
+                    .frame(maxWidth: .infinity)
+                    .background {
+                        if isLoaded {
+                            NPTheme.backgroundDeep.opacity(0.95)
+                                .background(.ultraThinMaterial)
                         }
-                        .padding(.trailing, 8)
                     }
-                }
-                .frame(maxWidth: .infinity)
-                .background {
-                    if isLoaded {
-                        NPTheme.backgroundDeep.opacity(0.95)
-                            .background(.ultraThinMaterial)
-                    }
+            }
+            .onChange(of: isLoaded) { _, loaded in
+                if reservesSpace {
+                    StickyBannerState.shared.isShown = loaded
                 }
             }
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .onDisappear {
+                if reservesSpace {
+                    StickyBannerState.shared.isShown = false
+                }
+            }
         }
     }
+}
 
-    private var closeButton: some View {
-        Button {
-            HapticManager.shared.impactLight()
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                isClosedTemporarily = true
-            }
-        } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(NPTheme.textTertiary)
-                .frame(width: 22, height: 22)
-                .background(Color.white.opacity(0.06))
-                .clipShape(Circle())
+// MARK: - Место под баннер
+
+/// Занял ли закреплённый баннер место над таб-баром. Экраны вкладок отступают на его высоту, чтобы он не
+/// закрывал содержимое.
+@Observable
+@MainActor
+final class StickyBannerState {
+    static let shared = StickyBannerState()
+    var isShown = false
+    private init() {}
+}
+
+@MainActor
+private struct StickyBannerInset: ViewModifier {
+    private let state = StickyBannerState.shared
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: state.isShown ? YandexStickyBannerView.height : 0)
         }
-        .accessibilityLabel("Скрыть рекламу")
-        .accessibilityIdentifier("yandexStickyBannerClose")
+    }
+}
+
+extension View {
+    /// Содержимое экрана вкладки не уходит под закреплённый рекламный баннер
+    func reservesStickyBannerSpace() -> some View {
+        modifier(StickyBannerInset())
     }
 }

@@ -33,6 +33,7 @@ public struct ContentView: View {
                 // 2. Инструменты: мониторинг узлов, MTR-трассировка, утилиты и AI-аудит (входит в подписку PRO)
                 DiagnosticsView(viewModel: viewModel)
                     .npAppear()
+                    .reservesStickyBannerSpace()
                     .tabItem {
                         Label("Инструменты", systemImage: "wrench.and.screwdriver.fill")
                     }
@@ -41,6 +42,7 @@ public struct ContentView: View {
                 // 3. Аналитика трафика 24/7 и лимиты
                 TrafficView(viewModel: viewModel)
                     .npAppear()
+                    .reservesStickyBannerSpace()
                     .tabItem {
                         Label("Трафик", systemImage: "arrow.up.arrow.down.square.fill")
                     }
@@ -49,6 +51,7 @@ public struct ContentView: View {
                 // 4. Настройки (подписка, остров, запись маршрута, пороги)
                 SettingsView(viewModel: viewModel)
                     .npAppear()
+                    .reservesStickyBannerSpace()
                     .tabItem {
                         Label("Настройки", systemImage: "gearshape.fill")
                     }
@@ -81,12 +84,13 @@ public struct ContentView: View {
             }
             #endif
 
-            // Закрепленный рекламный баннер Яндекса над системным таб-баром (у подписчиков PRO его нет).
+            // Закрепленный рекламный баннер Яндекса над системным таб-баром (у подписчиков PRO его нет): единственная
+            // реклама на экране, без кнопки «скрыть». Экраны вкладок отступают на его высоту (reservesStickyBannerSpace).
             // На главном экране (карта) баннер стоит внутри нижней панели и ничего не перекрывает.
             if selectedTab != 0 {
                 VStack(spacing: 0) {
                     Spacer()
-                    YandexStickyBannerView()
+                    YandexStickyBannerView(reservesSpace: true)
                         .padding(.bottom, 49) // Высота стандартного таб-бара iOS
                 }
                 .ignoresSafeArea(.keyboard)

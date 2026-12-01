@@ -60,9 +60,6 @@ public struct DNSBenchmarkView: View {
                     // 3. Список серверов в реальном времени с медалями
                     serversListSection
 
-                    // Рекламный баннер Яндекса (у подписчиков PRO его нет)
-                    YandexBannerView(contextTag: "DNS и безопасность")
-                        .padding(.horizontal)
 
                     // 4. Пояснительная карточка DoH/DoT и безопасности
                     securityExplanationCard

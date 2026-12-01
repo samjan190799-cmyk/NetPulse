@@ -40,9 +40,6 @@ public struct BufferbloatView: View {
                     // 2. Фазы тестирования (Индикатор текущего этапа)
                     testingPhasesCard
 
-                    // Рекламный баннер Яндекса (у подписчиков PRO его нет)
-                    YandexBannerView(contextTag: "Оборудование и роутеры")
-                        .padding(.horizontal)
 
                     // 3. Детальное сравнение ненагруженного и нагруженного пинга
                     if let r = report {

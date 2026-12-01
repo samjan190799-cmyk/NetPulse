@@ -1226,7 +1226,7 @@
 			repositoryURL = "https://github.com/yandexmobile/yandex-ads-sdk-ios";
 			requirement = {
 				kind = exactVersion;
-				version = 8.8.0;
+				version = 8.6.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

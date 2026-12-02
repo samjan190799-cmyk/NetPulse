@@ -668,11 +668,32 @@ def checklist(app_id):
 # submit: отправка на проверку
 # ---------------------------------------------------------------------------------------------------------------------
 
+def cancel_rejected_submissions(app_id):
+    """Отклонённая отправка остаётся в состоянии UNRESOLVED_ISSUES и не даёт создать новую: отменяем и ждём."""
+    subs = get_all(f"/v1/apps/{app_id}/reviewSubmissions", {"limit": 20})[0]
+    for sid in [s["id"] for s in subs if s["attributes"].get("state") == "UNRESOLVED_ISSUES"]:
+        request("PATCH", f"/v1/reviewSubmissions/{sid}", body=payload("reviewSubmissions", {"canceled": True}, id_=sid))
+        print("отменяется отклонённая отправка", sid)
+        for _ in range(40):
+            state = get(f"/v1/reviewSubmissions/{sid}")["data"]["attributes"].get("state")
+            if state not in ("UNRESOLVED_ISSUES", "CANCELING"):
+                break
+            time.sleep(15)
+        else:
+            sys.exit(f"Отправка {sid} не отменилась за 10 минут: {state}")
+        print("отправка", sid, "теперь в состоянии", state)
+
+
 def submit():
     if os.environ.get("ASC_CONFIRM", "") != "ОТПРАВИТЬ":
         sys.exit("Для отправки на проверку нужно подтверждение: confirm=ОТПРАВИТЬ")
     app = find_app()
     app_id = app["id"]
+    cancel_rejected_submissions(app_id)
+    # Сборка из config.json: привязывается здесь, чтобы не запускать prepare и не переписывать тексты карточки
+    number = load_config().get("build")
+    if number:
+        attach_build(app_id, current_version(app_id)["id"], number)
     if not checklist(app_id):
         sys.exit("Карточка заполнена не полностью: отправка остановлена (список выше)")
     version = current_version(app_id)

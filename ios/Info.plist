@@ -73,6 +73,7 @@
         <string>com.samvel.netpulse.telemetry</string>
         <string>com.samvel.netpulse.refresh</string>
         <string>com.samvel.netpulse.stability</string>
+        <string>com.samvel.netpulse.island</string>
     </array>
     <key>UIApplicationSceneManifest</key>
     <dict>

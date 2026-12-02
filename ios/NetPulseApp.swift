@@ -35,6 +35,8 @@ struct NetPulseApp: App {
         BackgroundTaskManager.shared.registerBackgroundTasks()
         // Тест стабильности: на iOS 26 и новее система не усыпляет приложение, пока идёт тест, запущенный пользователем
         ContinuedProcessingHost.register()
+        // «Остров в фоне»: такая же задача, которую пользователь запускает сам на выбранное время
+        IslandBackgroundHost.register()
         // «Карта скорости»: автоматические замеры на маршруте входят в подписку PRO
         RouteRecorder.shared.speedSamplingAllowed = { ProStore.shared.isPro }
         AlertNotifier.shared.clearStaleReminder()

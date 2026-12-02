@@ -681,3 +681,49 @@ final class StabilityHistoryStoreTests: XCTestCase {
         XCTAssertEqual(reopened.results.first?.lost, 7)
     }
 }
+
+// MARK: - «Остров в фоне»
+
+final class IslandBackgroundSessionTests: XCTestCase {
+
+    private let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testProgressAndRemainingTime() {
+        let session = IslandBackgroundSession(startedAt: start, totalSeconds: 1800)
+        XCTAssertEqual(session.completedSeconds(now: start), 0)
+        XCTAssertEqual(session.completedSeconds(now: start.addingTimeInterval(600)), 600)
+        XCTAssertEqual(session.remainingSeconds(now: start.addingTimeInterval(600)), 1200)
+        XCTAssertEqual(session.endsAt, start.addingTimeInterval(1800))
+        XCTAssertFalse(session.isFinished(now: start.addingTimeInterval(1799)))
+    }
+
+    func testSessionFinishesAndNeverGoesPastTheEnd() {
+        let session = IslandBackgroundSession(startedAt: start, totalSeconds: 900)
+        XCTAssertTrue(session.isFinished(now: start.addingTimeInterval(900)))
+        XCTAssertEqual(session.completedSeconds(now: start.addingTimeInterval(5_000)), 900)
+        XCTAssertEqual(session.remainingSeconds(now: start.addingTimeInterval(5_000)), 0)
+        // Часы телефона перевели назад: прогресс не уходит в минус
+        XCTAssertEqual(session.completedSeconds(now: start.addingTimeInterval(-60)), 0)
+    }
+
+    func testRemainingTextRoundsUpToWholeMinutes() {
+        let session = IslandBackgroundSession(startedAt: start, totalSeconds: 7200)
+        XCTAssertEqual(session.remainingText(now: start), "2 ч")
+        XCTAssertEqual(session.remainingText(now: start.addingTimeInterval(3_300)), "1 ч 5 мин")
+        XCTAssertEqual(session.remainingText(now: start.addingTimeInterval(7_141)), "1 мин")
+        XCTAssertEqual(session.remainingText(now: start.addingTimeInterval(7_200)), "1 мин")
+    }
+
+    func testDurationOptionsAndLabels() {
+        XCTAssertEqual(IslandBackgroundSession.durationOptions.map { IslandBackgroundSession.durationLabel(seconds: $0) },
+                       ["15 мин", "30 мин", "1 ч", "2 ч"])
+        XCTAssertTrue(IslandBackgroundSession.durationOptions.contains(IslandBackgroundSession.defaultDuration))
+        XCTAssertEqual(IslandBackgroundSession(startedAt: start, totalSeconds: 0).totalSeconds, 1)
+    }
+
+    func testTaskIdentifierIsPermittedInInfoPlist() throws {
+        let identifiers = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String] ?? []
+        XCTAssertTrue(identifiers.contains(IslandBackgroundHost.taskIdentifier))
+        XCTAssertTrue(identifiers.contains(ContinuedProcessingHost.taskIdentifier))
+    }
+}

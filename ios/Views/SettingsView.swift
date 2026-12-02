@@ -26,6 +26,8 @@ public struct SettingsView: View {
     @State private var alertsEnabled: Bool = AlertNotifier.shared.isEnabled
     @State private var morningSummaryOn: Bool = MorningSummarySettings.shared.isEnabled
     @State private var morningSummaryDenied = false
+    /// Сколько держать остров живым в фоне («Остров в фоне»), секунды
+    @State private var islandBackgroundSeconds = IslandBackgroundSession.defaultDuration
     @State private var quickCheckTrace: [String] = []
     @State private var morningSummaryTime: Date = {
         let settings = MorningSummarySettings.shared
@@ -50,11 +52,73 @@ public struct SettingsView: View {
     private var islandRecordingNote: String {
         let recorder = RouteRecorder.shared
         if !recorder.recordsInBackground {
-            return "Остров в фоне обновляется, только если включена фоновая запись маршрута («Записывать маршрут в фоне» в разделе «Запись маршрута»)."
+            return "Свёрнутое приложение обновляет остров, только если включена фоновая запись маршрута («Записывать маршрут в фоне» в разделе «Запись маршрута») или кнопка «Остров в фоне» выше."
         }
         return recorder.isActive
             ? "Идёт запись маршрута: приложение активно и в фоне, остров обновляется"
-            : "Остров в фоне обновляется, пока на главном экране идёт запись маршрута («Записать маршрут»)."
+            : "Свёрнутое приложение обновляет остров, пока на главном экране идёт запись маршрута («Записать маршрут») или включён «Остров в фоне»."
+    }
+
+    /// «Остров в фоне»: пользователь сам включает работу острова в свёрнутом приложении на выбранное время.
+    /// Система показывает свой индикатор с кнопкой «Остановить». Нужен iOS 26 и новее.
+    @ViewBuilder
+    private var islandBackgroundRow: some View {
+        let host = IslandBackgroundHost.shared
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "bolt.horizontal.circle.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(NPTheme.accentPrimary)
+                Text("Остров в фоне")
+                    .font(.system(size: 14, weight: .semibold))
+            }
+
+            if !IslandBackgroundHost.isAvailable {
+                Text("Нужен iPhone с iOS 26 или новее. На других версиях остров обновляется, пока приложение открыто или идёт запись маршрута.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(NPTheme.textSecondary)
+            } else if let session = host.session {
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    Text(host.isActive
+                         ? "Идёт: осталось \(session.remainingText(now: context.date)), до \(session.endsAt.formatted(date: .omitted, time: .shortened)). Приложение можно свернуть: остров обновляется каждую секунду."
+                         : "Просим систему разрешить работу в фоне…")
+                        .font(.system(size: 12))
+                        .foregroundStyle(NPTheme.textSecondary)
+                }
+                Button("Остановить") {
+                    HapticManager.shared.impactMedium()
+                    host.stop()
+                }
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(NPTheme.accentPrimary)
+                .accessibilityIdentifier("islandBackgroundStopButton")
+            } else {
+                Text("Свёрнутое приложение обычно засыпает, и остров замирает. Включите на нужное время: остров будет показывать живую скорость, пока вы пользуетесь другими приложениями. Трафик не тратится, заряд расходуется немного.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(NPTheme.textSecondary)
+                Picker("Сколько держать", selection: $islandBackgroundSeconds) {
+                    ForEach(IslandBackgroundSession.durationOptions, id: \.self) { seconds in
+                        Text(IslandBackgroundSession.durationLabel(seconds: seconds)).tag(seconds)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("islandBackgroundDuration")
+                Button("Включить") {
+                    HapticManager.shared.impactMedium()
+                    host.start(durationSeconds: islandBackgroundSeconds)
+                }
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(NPTheme.accentPrimary)
+                .accessibilityIdentifier("islandBackgroundStartButton")
+                if let note = host.lastEndNote {
+                    Text(note)
+                        .font(.system(size: 11))
+                        .foregroundStyle(NPTheme.textSecondary)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .contain)
     }
 
     /// Пояснение под тумблером «Продолжать запись после закрытия»: что произойдёт и чего не хватает
@@ -631,6 +695,9 @@ public struct SettingsView: View {
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(NPTheme.accentPrimary)
                         }
+
+                        // Остров в фоне на выбранное время (iOS 26 и новее)
+                        islandBackgroundRow
 
                         // Запись маршрута (кнопка «Записать маршрут» на главном экране): пока она идёт,
                         // приложение активно в фоне и остров обновляется

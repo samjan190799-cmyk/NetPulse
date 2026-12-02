@@ -14,7 +14,7 @@ import Observation
 /// Коробка для системной задачи: сама задача не Sendable, а обработчики вызываются на разных потоках.
 /// Гарантирует, что задача будет завершена ровно один раз.
 @available(iOS 26.0, *)
-private final class ContinuedTaskBox: @unchecked Sendable {
+final class ContinuedTaskBox: @unchecked Sendable {
     let task: BGContinuedProcessingTask
     private let lock = NSLock()
     private var completed = false

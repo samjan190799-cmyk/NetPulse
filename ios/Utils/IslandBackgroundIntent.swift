@@ -75,8 +75,15 @@ struct StartIslandBackgroundIntent: AppIntent {
     static let description = IntentDescription("Открывает KAP и включает остров на выбранное время: скорость в острове обновляется, даже когда приложение свёрнуто. Нужен iOS 26 и подписка PRO.")
     static let openAppWhenRun: Bool = true
 
-    @Parameter(title: "Сколько держать", default: .minutes30)
+    /// Без значения по умолчанию: когда команду запускают без выбора времени (пункт меню Action Button, Siri, Spotlight),
+    /// система сама спрашивает «Сколько держать?» и показывает список вариантов. Готовые команды на конкретное время
+    /// (см. `NetPulseShortcuts`) передают значение сами и ничего не спрашивают.
+    @Parameter(title: "Сколько держать")
     var duration: IslandBackgroundDuration
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Остров в фоне на \(\.$duration)")
+    }
 
     init() {}
 

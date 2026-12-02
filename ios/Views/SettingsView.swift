@@ -93,7 +93,7 @@ public struct SettingsView: View {
                 .foregroundStyle(NPTheme.accentPrimary)
                 .accessibilityIdentifier("islandBackgroundStopButton")
             } else {
-                Text("Свёрнутое приложение обычно засыпает, и остров замирает. Включите на нужное время: остров будет показывать живую скорость, пока вы пользуетесь другими приложениями. Трафик не тратится, заряд расходуется немного.")
+                Text("Свёрнутое приложение обычно засыпает, и остров замирает. Включите на нужное время: остров будет показывать живую скорость, пока вы пользуетесь другими приложениями. Трафик не тратится. Чем дольше сеанс, тем больше уходит заряда; дольше 8 часов нельзя, столько iOS разрешает держать остров. iOS может остановить сеанс раньше (низкий заряд, перегрев).")
                     .font(.system(size: 12))
                     .foregroundStyle(NPTheme.textSecondary)
                 Picker("Сколько держать", selection: $islandBackgroundSeconds) {
@@ -101,7 +101,7 @@ public struct SettingsView: View {
                         Text(IslandBackgroundSession.durationLabel(seconds: seconds)).tag(seconds)
                     }
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.menu)
                 .accessibilityIdentifier("islandBackgroundDuration")
                 Button("Включить") {
                     HapticManager.shared.impactMedium()

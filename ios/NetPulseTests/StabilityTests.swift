@@ -716,7 +716,9 @@ final class IslandBackgroundSessionTests: XCTestCase {
 
     func testDurationOptionsAndLabels() {
         XCTAssertEqual(IslandBackgroundSession.durationOptions.map { IslandBackgroundSession.durationLabel(seconds: $0) },
-                       ["15 мин", "30 мин", "1 ч", "2 ч"])
+                       ["15 мин", "30 мин", "1 ч", "2 ч", "5 ч", "7 ч", "8 ч"])
+        // Дольше 8 часов остров не живёт: iOS сама заканчивает Live Activity
+        XCTAssertEqual(IslandBackgroundSession.durationOptions.max(), 8 * 3600)
         XCTAssertTrue(IslandBackgroundSession.durationOptions.contains(IslandBackgroundSession.defaultDuration))
         XCTAssertEqual(IslandBackgroundSession(startedAt: start, totalSeconds: 0).totalSeconds, 1)
     }

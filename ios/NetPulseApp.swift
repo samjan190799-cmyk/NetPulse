@@ -88,17 +88,19 @@ struct NetPulseApp: App {
         NetworkMonitorViewModel.shared.startSpeedtest()
     }
 
-    /// Команда «Остров в фоне» (Команды, Action Button) оставила просьбу: включаем остров, если он выключен (без
-    /// подписки PRO откроется окно подписки), и запускаем сеанс. Только у активного приложения: системную фоновую
-    /// задачу можно запросить лишь при открытом приложении, поэтому на холодном запуске просьба ждёт этого момента.
+    /// Команда «Остров в фоне» не смогла включить остров, не открывая приложение (острова ещё нет), и оставила просьбу:
+    /// включаем остров, если он выключен (без подписки PRO откроется окно подписки), и запускаем сеанс. Только у
+    /// активного приложения: остров создаётся и системная задача запрашивается при открытом приложении.
     private func runRequestedIslandBackground() {
         guard scenePhase == .active, let seconds = IslandBackgroundRequest.consume() else { return }
+        // Сеанс уже идёт (команда включила его сама): ничего не перезапускаем
+        guard IslandBackgroundHost.shared.session == nil else { return }
         let viewModel = NetworkMonitorViewModel.shared
         if !viewModel.liveActivityEnabled {
             viewModel.toggleLiveActivity(enabled: true)
         }
         guard viewModel.liveActivityEnabled else { return }
-        IslandBackgroundHost.shared.start(durationSeconds: seconds)
+        _ = IslandBackgroundLauncher.start(seconds: seconds)
     }
 
     private func restoreLiveActivityIfNeeded() {

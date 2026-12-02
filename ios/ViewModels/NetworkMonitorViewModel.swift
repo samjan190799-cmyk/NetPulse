@@ -272,6 +272,28 @@ public final class NetworkMonitorViewModel {
     }
 
     /// Настоящий перезапуск острова (кнопка «Перезапустить» и значок на главном экране): активность создаётся заново
+    /// Команда «Остров в фоне» без открытия приложения: подключается к уже живой активности острова (новую в фоне создать
+    /// нельзя, это возможно только при открытом приложении) и запускает цикл обновления скорости. Возвращает, есть ли
+    /// остров, который можно обновлять.
+    public func prepareIslandForBackgroundSession() -> Bool {
+        liveActivityEnabled = true
+        BackgroundTelemetryKeeper.shared.startKeepAlive()
+        ActivityManager.shared.checkAndRestoreActivity(
+            downloadSpeedText: liveBandwidth.formattedDownloadSpeed,
+            uploadSpeedText: liveBandwidth.formattedUploadSpeed,
+            compactDownloadText: liveBandwidth.compactDownload,
+            compactUploadText: liveBandwidth.compactUpload,
+            pingMs: currentAveragePing,
+            jitterMs: currentAverageJitter,
+            isTesting: isSpeedtestRunning,
+            connectionType: systemInfo.connectionType.rawValue,
+            ispName: systemInfo.ispName ?? "Интернет",
+            isGamingMode: floatingHUDEnabled
+        )
+        startBandwidthTask()
+        return ActivityManager.shared.isLiveActivityActive
+    }
+
     public func restartLiveActivity() {
         ActivityManager.shared.restartActivity(
             downloadSpeedText: liveBandwidth.formattedDownloadSpeed,

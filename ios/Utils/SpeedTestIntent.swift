@@ -67,5 +67,55 @@ struct NetPulseShortcuts: AppShortcutsProvider {
             shortTitle: "Проверить связь",
             systemImageName: "wifi"
         )
+        // «Остров в фоне»: по готовой команде на каждое время, чтобы выбрать нужную прямо для Action Button.
+        // У приложения может быть не больше 10 готовых команд: две выше, семь острова и остановка.
+        AppShortcut(
+            intent: StartIslandBackgroundIntent(duration: .minutes15),
+            phrases: ["Остров на пятнадцать минут в \(.applicationName)"],
+            shortTitle: "Остров на 15 мин",
+            systemImageName: "bolt.horizontal.circle"
+        )
+        AppShortcut(
+            intent: StartIslandBackgroundIntent(duration: .minutes30),
+            phrases: ["Остров на тридцать минут в \(.applicationName)"],
+            shortTitle: "Остров на 30 мин",
+            systemImageName: "bolt.horizontal.circle"
+        )
+        AppShortcut(
+            intent: StartIslandBackgroundIntent(duration: .hours1),
+            phrases: ["Остров на час в \(.applicationName)"],
+            shortTitle: "Остров на 1 час",
+            systemImageName: "bolt.horizontal.circle"
+        )
+        AppShortcut(
+            intent: StartIslandBackgroundIntent(duration: .hours2),
+            phrases: ["Остров на два часа в \(.applicationName)"],
+            shortTitle: "Остров на 2 часа",
+            systemImageName: "bolt.horizontal.circle"
+        )
+        AppShortcut(
+            intent: StartIslandBackgroundIntent(duration: .hours5),
+            phrases: ["Остров на пять часов в \(.applicationName)"],
+            shortTitle: "Остров на 5 часов",
+            systemImageName: "bolt.horizontal.circle"
+        )
+        AppShortcut(
+            intent: StartIslandBackgroundIntent(duration: .hours7),
+            phrases: ["Остров на семь часов в \(.applicationName)"],
+            shortTitle: "Остров на 7 часов",
+            systemImageName: "bolt.horizontal.circle"
+        )
+        AppShortcut(
+            intent: StartIslandBackgroundIntent(duration: .hours8),
+            phrases: ["Остров на восемь часов в \(.applicationName)"],
+            shortTitle: "Остров на 8 часов",
+            systemImageName: "bolt.horizontal.circle"
+        )
+        AppShortcut(
+            intent: StopIslandBackgroundIntent(),
+            phrases: ["Остановить остров в \(.applicationName)"],
+            shortTitle: "Остановить остров",
+            systemImageName: "stop.circle"
+        )
     }
 }

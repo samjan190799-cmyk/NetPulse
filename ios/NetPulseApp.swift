@@ -54,6 +54,7 @@ struct NetPulseApp: App {
                     ProStore.shared.start()
                     restoreLiveActivityIfNeeded()
                     runRequestedSpeedtest()
+                    runRequestedIslandBackground()
                     refreshMorningSummary()
                     // Реклама Яндекса запускается, только когда приложение на экране (не при фоновом запуске) и
                     // подписки PRO нет: подписчикам реклама и окно разрешения на отслеживание не показываются
@@ -63,6 +64,7 @@ struct NetPulseApp: App {
                     if newPhase == .active {
                         restoreLiveActivityIfNeeded()
                         runRequestedSpeedtest()
+                        runRequestedIslandBackground()
                         refreshMorningSummary()
                         YandexAdManager.shared.start()
                         // Окно разрешения на отслеживание показывается только у активного приложения: повторяем запрос
@@ -84,6 +86,19 @@ struct NetPulseApp: App {
         guard SpeedTestRequest.consume() else { return }
         NotificationCenter.default.post(name: .netPulseShowHome, object: nil)
         NetworkMonitorViewModel.shared.startSpeedtest()
+    }
+
+    /// Команда «Остров в фоне» (Команды, Action Button) оставила просьбу: включаем остров, если он выключен (без
+    /// подписки PRO откроется окно подписки), и запускаем сеанс. Только у активного приложения: системную фоновую
+    /// задачу можно запросить лишь при открытом приложении, поэтому на холодном запуске просьба ждёт этого момента.
+    private func runRequestedIslandBackground() {
+        guard scenePhase == .active, let seconds = IslandBackgroundRequest.consume() else { return }
+        let viewModel = NetworkMonitorViewModel.shared
+        if !viewModel.liveActivityEnabled {
+            viewModel.toggleLiveActivity(enabled: true)
+        }
+        guard viewModel.liveActivityEnabled else { return }
+        IslandBackgroundHost.shared.start(durationSeconds: seconds)
     }
 
     private func restoreLiveActivityIfNeeded() {

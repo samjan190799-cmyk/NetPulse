@@ -110,6 +110,9 @@ public struct SettingsView: View {
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(NPTheme.accentPrimary)
                 .accessibilityIdentifier("islandBackgroundStartButton")
+                Text("На кнопку Action Button: «Настройки» iPhone → «Action Button» → «Команда» → «Остров на 5 часов» (или другое время). Те же команды есть в приложении «Команды» и для Siri.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(NPTheme.textSecondary)
                 if let note = host.lastEndNote {
                     Text(note)
                         .font(.system(size: 11))

@@ -729,3 +729,27 @@ final class IslandBackgroundSessionTests: XCTestCase {
         XCTAssertTrue(identifiers.contains(ContinuedProcessingHost.taskIdentifier))
     }
 }
+
+final class IslandBackgroundIntentTests: XCTestCase {
+
+    func testIntentDurationsMatchTheSettingsOptions() {
+        XCTAssertEqual(IslandBackgroundDuration.allCases.map(\.seconds), IslandBackgroundSession.durationOptions)
+    }
+
+    func testRequestIsConsumedOnceAndExpires() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "netpulse.test.island-request.\(UUID().uuidString)"))
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+        XCTAssertNil(IslandBackgroundRequest.consume(defaults: defaults, now: now), "Просьбы нет — сеанса нет")
+        IslandBackgroundRequest.request(seconds: 18_000, defaults: defaults, now: now)
+        XCTAssertEqual(IslandBackgroundRequest.consume(defaults: defaults, now: now.addingTimeInterval(5)), 18_000)
+        XCTAssertNil(IslandBackgroundRequest.consume(defaults: defaults, now: now.addingTimeInterval(6)), "Просьба забирается один раз")
+
+        IslandBackgroundRequest.request(seconds: 900, defaults: defaults, now: now)
+        XCTAssertNil(
+            IslandBackgroundRequest.consume(defaults: defaults, now: now.addingTimeInterval(IslandBackgroundRequest.lifetime + 1)),
+            "Забытая просьба не включает остров через час"
+        )
+    }
+}
+

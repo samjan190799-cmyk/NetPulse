@@ -174,6 +174,9 @@ final class AdInfoPlistTests: XCTestCase {
         let data = try Data(contentsOf: url)
         let manifest = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
         XCTAssertEqual(manifest["NSPrivacyTracking"] as? Bool, true, "реклама Яндекса использует IDFA: отслеживание заявлено")
+        // При включённом отслеживании пустой список доменов Apple считает неверным манифестом (ITMS-91064)
+        XCTAssertEqual(manifest["NSPrivacyTrackingDomains"] as? [String],
+                       ["tracking.appmetrica.yandex.net", "tracking.reserve.appmetrica.yandex.net"])
 
         let collected = manifest["NSPrivacyCollectedDataTypes"] as? [[String: Any]] ?? []
         let deviceID = collected.first { ($0["NSPrivacyCollectedDataType"] as? String) == "NSPrivacyCollectedDataTypeDeviceID" }
